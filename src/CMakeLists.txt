@@ -1188,6 +1188,19 @@ if(STAGE GREATER 0 AND NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
   if(TARGET lean-beam)
     add_dependencies(lean-beam lake leanc)
   endif()
+
+  # The base file of the reference index of the language server for the core library directory,
+  # which the release ships as `lib/lean/lean-index/core.db`.
+  add_custom_target(
+    core-reference-index
+    ALL
+    DEPENDS lean
+    COMMAND
+      ${CMAKE_COMMAND} -DLEAN=${CMAKE_BINARY_DIR}/bin/lean${CMAKE_EXECUTABLE_SUFFIX}
+      -DLIB_DIR=${CMAKE_BINARY_DIR}/lib/lean -DLIST_FILE=${CMAKE_BINARY_DIR}/lib/temp/core-reference-index.list
+      -P ${LEAN_SOURCE_DIR}/cmake/CoreReferenceIndex.cmake
+    VERBATIM
+  )
 endif()
 
 file(COPY ${LEAN_SOURCE_DIR}/bin/leanmake DESTINATION ${CMAKE_BINARY_DIR}/bin)
@@ -1220,6 +1233,8 @@ install(
   DIRECTORY "${CMAKE_BINARY_DIR}/lib/"
   DESTINATION lib
   PATTERN temp EXCLUDE
+  # The base file `lean-index/core.db` holds their data.
+  PATTERN "*.ilean" EXCLUDE
   PATTERN "*.export" EXCLUDE
   PATTERN "*.hash" EXCLUDE
   PATTERN "*.trace" EXCLUDE
