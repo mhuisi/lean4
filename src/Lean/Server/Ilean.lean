@@ -370,13 +370,14 @@ def decode (b : ByteArray) : Except ReadError (Header × Ilean) := do
 Reads the header of the module artifact at `path`. Returns an error if the header is not valid.
 -/
 def readHeader (path : System.FilePath) : IO (Except ReadError Header) := do
-  let h ← IO.FS.Handle.mk path .read
-  let b ← h.read headerSize.toUSize
-  return decodeHeader b
+  return decodeHeader (← IO.FS.readBinFileShared path headerSize.toUInt64)
 
-/-- Reads and decodes the module artifact at `path`. -/
+/--
+Reads and decodes the module artifact at `path`. A writer can replace the file meanwhile, also on
+Windows.
+-/
 def read (path : System.FilePath) : IO (Except ReadError (Header × Ilean)) := do
-  return decode (← IO.FS.readBinFile path)
+  return decode (← IO.FS.readBinFileShared path)
 
 /--
 Writes the module artifact for `ilean` to `path`. Writes a temporary file first and then replaces
