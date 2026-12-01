@@ -124,6 +124,18 @@ def moduleTable (kind : LayerKind) : String :=
     \n  max_line_span INTEGER NOT NULL{liveColumns}\
     \n);\n"
 
+/--
+The table that only the live layer has: the last version that the worker of each module finalized.
+It stays when the worker starts a newer version, and it also records versions whose header setup
+failed, for which the worker writes no rows.
+-/
+def liveSchema : String :=
+  "\nCREATE TABLE worker_final (\
+    \n  module_name_id INTEGER PRIMARY KEY,\
+    \n  worker_id      INTEGER NOT NULL,\
+    \n  version        INTEGER NOT NULL\
+    \n);\n"
+
 /-- The tables that only the delta has. The stat scan uses `artifact` and `library_dir`. -/
 def deltaSchema : String :=
   "\nCREATE TABLE artifact (\
@@ -174,6 +186,7 @@ def createSchema (db : Connection) (kind : LayerKind) : IO Unit := do
       db.exec deltaSchema
     -- The live layer is small and never has a first build.
     if kind == .live then
+      db.exec liveSchema
       db.exec lookupIndexes
     db.exec s!"PRAGMA application_id = {applicationId}"
     db.exec s!"PRAGMA user_version = {formatVersion}"

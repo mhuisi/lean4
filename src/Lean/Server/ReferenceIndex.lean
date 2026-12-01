@@ -12,3 +12,4 @@ public import Lean.Server.ReferenceIndex.Indexer
 public import Lean.Server.ReferenceIndex.Reader
 public import Lean.Server.ReferenceIndex.Symbols
 public import Lean.Server.ReferenceIndex.Maintainer
+public import Lean.Server.ReferenceIndex.Live

@@ -343,6 +343,7 @@ private def nameColumns (kind : LayerKind) : Array (String × String) :=
     ("module", "name_id"), ("ident", "module_name_id"), ("ident", "name_id"),
     ("ref", "parent_name_id"), ("decl", "name_id"), ("module_import", "imported_name_id")
   ] ++ (if kind == .delta then #[("artifact", "module_name_id")] else #[])
+    ++ (if kind == .live then #[("worker_final", "module_name_id")] else #[])
 
 /--
 Removes the entries of `ident` and `name` that no row uses. It reads each column that holds a name

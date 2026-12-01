@@ -1,0 +1,12 @@
+local variables: #[M/0]
+references of local 0: #[M@1:2, M@1:6, M@2:3]
+after the final write: #[M@0:4, M@5:0], #[M@1:2]
+after outdated writes: #[M@0:4, M@5:0]
+version 2: #[], #[M@0:4]
+after the restart: #[M@0:0]
+after a crash of worker 1: #[M@0:0]
+after a crash of worker 2: #[]
+after an outdated batch: #[L@0:0, L@2:0]
+after a late write of an older worker: #[R@0:1], newer worker final: true
+concurrent writers ok
+shared writer: #[S@7:1]
