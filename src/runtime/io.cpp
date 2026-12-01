@@ -1152,6 +1152,8 @@ structure Metadata where
   accessed : SystemTime
   modified : SystemTime
   byteSize : UInt64
+  numLinks : UInt64
+  fileId   : UInt64
   type     : FileType
 
 constant metadata : @& FilePath → IO IO.FS.Metadata
@@ -1164,12 +1166,14 @@ static obj_res timespec_to_obj(uv_timespec_t const & ts) {
 }
 
 static obj_res metadata_core(uv_stat_t const & st) {
-    object * mdata = alloc_cnstr(0, 2, 2 * sizeof(uint64) + sizeof(uint8));
+    object * mdata = alloc_cnstr(0, 2, 3 * sizeof(uint64) + sizeof(uint8));
     cnstr_set(mdata, 0, timespec_to_obj(st.st_atim));
     cnstr_set(mdata, 1, timespec_to_obj(st.st_mtim));
     cnstr_set_uint64(mdata, 2 * sizeof(object *), st.st_size);
     cnstr_set_uint64(mdata, 2 * sizeof(object *) + sizeof(uint64), st.st_nlink);
-    cnstr_set_uint8(mdata, 2 * sizeof(object *) + 2 * sizeof(uint64),
+    // The inode, or the NTFS file index on Windows.
+    cnstr_set_uint64(mdata, 2 * sizeof(object *) + 2 * sizeof(uint64), st.st_ino);
+    cnstr_set_uint8(mdata, 2 * sizeof(object *) + 3 * sizeof(uint64),
                     S_ISDIR(st.st_mode) ? 0 :
                     S_ISREG(st.st_mode) ? 1 :
 #ifndef LEAN_WINDOWS
@@ -1274,6 +1278,53 @@ extern "C" LEAN_EXPORT obj_res lean_io_rename(b_obj_arg from, b_obj_arg to) {
     }
 #endif
     return io_result_mk_ok(box(0));
+}
+
+/* replaceFile : (old new : @& FilePath) → IO Unit */
+extern "C" LEAN_EXPORT obj_res lean_io_replace_file(b_obj_arg from, b_obj_arg to) {
+    const char* from_str = string_cstr(from);
+    if (strlen(from_str) != lean_string_size(from) - 1) {
+        return mk_embedded_nul_error(from);
+    }
+    const char* to_str = string_cstr(to);
+    if (strlen(to_str) != lean_string_size(to) - 1) {
+        return mk_embedded_nul_error(to);
+    }
+#ifdef LEAN_WINDOWS
+    // Without POSIX semantics, the rename fails while a reader holds `to` open. As for `.olean`
+    // files, we then delete `to` with POSIX semantics, which works while readers keep their
+    // handles, and try again. A reader that does not share delete access blocks the delete, so we
+    // also wait a little for it.
+    for (unsigned attempt = 0;; attempt++) {
+        if (MoveFileEx(from_str, to_str, MOVEFILE_REPLACE_EXISTING) != 0) {
+            return io_result_mk_ok(box(0));
+        }
+        DWORD err = GetLastError();
+        if ((err != ERROR_ACCESS_DENIED && err != ERROR_SHARING_VIOLATION) || attempt >= 200) {
+            return io_result_mk_error((sstream()
+                << "failed to replace '" << to_str << "' with '" << from_str << "': " << err).str());
+        }
+        HANDLE h = CreateFile(to_str, DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                              NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (h != INVALID_HANDLE_VALUE) {
+            FILE_DISPOSITION_INFO_EX fdi = { FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS };
+            bool deleted = SetFileInformationByHandle(h, static_cast<FILE_INFO_BY_HANDLE_CLASS>(21) /* FileDispositionInfoEx */, &fdi, sizeof(fdi)) != 0;
+            CloseHandle(h);
+            if (deleted) {
+                continue;
+            }
+        }
+        Sleep(5);
+    }
+#else
+    if (std::rename(from_str, to_str) != 0) {
+        std::ostringstream s;
+        s << from_str << " and/or " << to_str;
+        object_ref out{mk_string(s.str())};
+        return io_result_mk_error(decode_io_error(errno, out.raw()));
+    }
+    return io_result_mk_ok(box(0));
+#endif
 }
 
 extern "C" LEAN_EXPORT obj_res lean_io_rename_if_new(b_obj_arg from, b_obj_arg to) {

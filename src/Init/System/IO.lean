@@ -916,6 +916,16 @@ Errors if `new` already exists.
 @[extern "lean_io_rename_if_new"] opaque renameIfNew (old new : @& FilePath) : IO Unit
 
 /--
+Atomically moves the file `src` to `dst` and replaces `dst` if it exists. Readers of `dst` see
+either the previous or the new file.
+
+This is `rename` on POSIX systems. On Windows, a rename fails while another process holds `dst`
+open. This function then deletes `dst` with POSIX semantics, which needs Windows 10 1709 or later
+and NTFS, and tries again. Readers that hold `dst` open keep reading the previous file.
+-/
+@[extern "lean_io_replace_file"] opaque replaceFile (src dst : @& FilePath) : IO Unit
+
+/--
 Creates a new hard link.
 
 The `link` path will be a link pointing to the `orig` path.
@@ -1133,6 +1143,11 @@ structure Metadata where
   type     : FileType
   /-- The number of hard links to the file. -/
   numLinks : UInt64
+  /--
+  An identifier of the file on its file system: the inode on POSIX systems, and the file index on
+  Windows. On some file systems, for example ReFS, it is not unique.
+  -/
+  fileId   : UInt64
   deriving Repr
 
 end FS
