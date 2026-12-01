@@ -8,6 +8,7 @@ module
 
 prelude
 public import Lean.Server.Watchdog
+public import Lean.Server.ReferenceIndex
 public import Lean.Server.FileWorker
 public import Lean.Server.Rpc
 public import Lean.Server.CodeActions

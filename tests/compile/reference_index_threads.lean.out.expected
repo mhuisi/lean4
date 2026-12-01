@@ -1,0 +1,4 @@
+sessions on 8 tasks: true
+statements on 8 tasks: true
+interrupt from another thread: true
+temporary directory during sorts: true

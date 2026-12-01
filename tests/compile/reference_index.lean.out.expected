@@ -1,0 +1,13 @@
+sample ok
+first build: ok
+batched: ok
+layers: ok
+first build of the delta: ok
+after the sweep: ok
+sweep ok
+idle connections: true, kept: true, after close: 0
+after closing idle connections: ok
+cancellation: stopped
+after a cancellation: ok
+value above the limit of base files: true, without the limit: true, damage: true
+damaged base file: works before: true, fails: true, skipped: true, works after a replacement: true, reports: 1
