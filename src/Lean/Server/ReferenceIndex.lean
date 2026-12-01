@@ -10,3 +10,4 @@ prelude
 public import Lean.Server.ReferenceIndex.Schema
 public import Lean.Server.ReferenceIndex.Indexer
 public import Lean.Server.ReferenceIndex.Reader
+public import Lean.Server.ReferenceIndex.Symbols

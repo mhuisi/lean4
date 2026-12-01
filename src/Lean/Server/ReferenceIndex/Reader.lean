@@ -97,6 +97,10 @@ structure LayerConn where
   importsOf : Statement
   importedBy : Statement
   modules : Statement
+  symbolCandidates : Statement
+  definitionRange : Statement
+  definitionsNamed : Statement
+  liveDefinitions : Statement
   /--
   Module names by module id. Ids are local to one file, so the cache belongs to the connection.
   Mutable layers can reuse the id of a deleted module, so there it only lives for one session. A
@@ -175,6 +179,22 @@ def connect (spec : LayerSpec) : IO LayerConn := do
       ← p "SELECT mi.module_id, mi.is_private, mi.is_all, mi.meta_kind \
         FROM module_import mi WHERE mi.imported_name_id = (SELECT id FROM name WHERE value = ?)"
     modules := ← p "SELECT n.value FROM module m JOIN name n ON n.id = m.name_id"
+    symbolCandidates :=
+      ← p "SELECT t.rowid, s.module_id, s.ident_id, s.is_private, n.value \
+        FROM symbol_trigram t JOIN symbol s ON s.trigram_rowid = t.rowid \
+        JOIN ident i ON i.id = s.ident_id JOIN name n ON n.id = i.name_id \
+        WHERE symbol_trigram MATCH ? ORDER BY t.rowid"
+    definitionRange :=
+      ← p "SELECT start_line, start_char, end_line, end_char FROM ref \
+        WHERE ident_id = ? AND is_def = 1 AND module_id = ? LIMIT 1"
+    definitionsNamed :=
+      ← p "SELECT r.module_id, r.start_line, r.start_char, r.end_line, r.end_char \
+        FROM name n JOIN ident i ON i.name_id = n.id AND i.local_number IS NULL \
+        JOIN ref r ON r.ident_id = i.id AND r.is_def = 1 WHERE n.value = ?"
+    liveDefinitions :=
+      ← p "SELECT r.module_id, n.value, r.start_line, r.start_char, r.end_line, \
+        r.end_char FROM ref r JOIN ident i ON i.id = r.ident_id JOIN name n ON n.id = i.name_id \
+        WHERE r.is_def = 1"
     moduleNames := ← IO.mkRef {}
   }
 
