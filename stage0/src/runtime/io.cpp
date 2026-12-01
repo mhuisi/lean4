@@ -31,12 +31,19 @@ Authors: Leonardo de Moura, Sebastian Ullrich
 #endif
 #include <dirent.h>
 #include <fcntl.h>
+#if defined(__APPLE__)
+#include <sys/param.h>
+#include <sys/mount.h>
+#elif defined(__linux__) && !defined(LEAN_EMSCRIPTEN)
+#include <sys/vfs.h>
+#endif
 #include <iostream>
 #include <chrono>
 #include <sstream>
 #include <fstream>
 #include <iomanip>
 #include <string>
+#include <algorithm>
 #include <cstdlib>
 #include <cctype>
 #include <cmath>
@@ -161,6 +168,16 @@ extern "C" LEAN_EXPORT obj_res lean_get_set_stderr(obj_arg h) {
     object * r = x.steal();
     x = object_ref(h);
     return r;
+}
+
+/* Sets the stdin and stdout streams that threads start with. Threads read these when they first use
+   their own stdin or stdout stream, so this must be called before other threads can do so. */
+extern "C" LEAN_EXPORT obj_res lean_set_default_stdin_stdout(obj_arg in, obj_arg out) {
+    mark_persistent(in);
+    mark_persistent(out);
+    g_stream_stdin  = in;
+    g_stream_stdout = out;
+    return box(0);
 }
 
 static FILE * io_get_handle(lean_object * hfile) {
@@ -1142,6 +1159,8 @@ structure Metadata where
   accessed : SystemTime
   modified : SystemTime
   byteSize : UInt64
+  numLinks : UInt64
+  fileId   : UInt64
   type     : FileType
 
 constant metadata : @& FilePath → IO IO.FS.Metadata
@@ -1154,12 +1173,14 @@ static obj_res timespec_to_obj(uv_timespec_t const & ts) {
 }
 
 static obj_res metadata_core(uv_stat_t const & st) {
-    object * mdata = alloc_cnstr(0, 2, 2 * sizeof(uint64) + sizeof(uint8));
+    object * mdata = alloc_cnstr(0, 2, 3 * sizeof(uint64) + sizeof(uint8));
     cnstr_set(mdata, 0, timespec_to_obj(st.st_atim));
     cnstr_set(mdata, 1, timespec_to_obj(st.st_mtim));
     cnstr_set_uint64(mdata, 2 * sizeof(object *), st.st_size);
     cnstr_set_uint64(mdata, 2 * sizeof(object *) + sizeof(uint64), st.st_nlink);
-    cnstr_set_uint8(mdata, 2 * sizeof(object *) + 2 * sizeof(uint64),
+    // The inode, or the NTFS file index on Windows.
+    cnstr_set_uint64(mdata, 2 * sizeof(object *) + 2 * sizeof(uint64), st.st_ino);
+    cnstr_set_uint8(mdata, 2 * sizeof(object *) + 3 * sizeof(uint64),
                     S_ISDIR(st.st_mode) ? 0 :
                     S_ISREG(st.st_mode) ? 1 :
 #ifndef LEAN_WINDOWS
@@ -1264,6 +1285,177 @@ extern "C" LEAN_EXPORT obj_res lean_io_rename(b_obj_arg from, b_obj_arg to) {
     }
 #endif
     return io_result_mk_ok(box(0));
+}
+
+/* readBinFileShared : (fname : @& FilePath) → (maxBytes : UInt64) → IO ByteArray */
+extern "C" LEAN_EXPORT obj_res lean_io_read_bin_file_shared(b_obj_arg filename, uint64_t max_bytes) {
+    const char* fname = string_cstr(filename);
+    if (strlen(fname) != lean_string_size(filename) - 1) {
+        return mk_embedded_nul_error(filename);
+    }
+    uint64_t size_hint = 0;
+#ifdef LEAN_WINDOWS
+    // Unlike the CRT `open`, this shares delete access, so that another process can delete or
+    // replace the file while it is open.
+    HANDLE h = CreateFile(fname, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                          NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) {
+        DWORD err = GetLastError();
+        if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) {
+            return io_result_mk_error(decode_io_error(ENOENT, filename));
+        }
+        return io_result_mk_error((sstream() << "failed to open '" << fname << "': " << err).str());
+    }
+    LARGE_INTEGER size;
+    if (GetFileSizeEx(h, &size)) {
+        size_hint = static_cast<uint64_t>(size.QuadPart);
+    }
+#else
+    int fd = open(fname, O_RDONLY | O_CLOEXEC);
+    if (fd == -1) {
+        return io_result_mk_error(decode_io_error(errno, filename));
+    }
+    struct stat st;
+    if (fstat(fd, &st) == 0) {
+        size_hint = static_cast<uint64_t>(st.st_size);
+    }
+#endif
+    size_t capacity = static_cast<size_t>(std::min(std::max<uint64_t>(size_hint, 1), max_bytes));
+    object * arr = lean_alloc_sarray(1, 0, capacity);
+    size_t len = 0;
+    // The file can grow while it is read, so this reads until the end or `max_bytes`.
+    while (len < max_bytes) {
+        if (len == capacity) {
+            size_t new_capacity = static_cast<size_t>(std::min<uint64_t>(capacity * 2, max_bytes));
+            object * new_arr = lean_alloc_sarray(1, len, new_capacity);
+            memcpy(lean_sarray_cptr(new_arr), lean_sarray_cptr(arr), len);
+            lean_dec(arr);
+            arr = new_arr;
+            capacity = new_capacity;
+        }
+        size_t want = capacity - len;
+#ifdef LEAN_WINDOWS
+        DWORD got = 0;
+        DWORD chunk = want > 0x40000000 ? 0x40000000 : static_cast<DWORD>(want);
+        if (!ReadFile(h, lean_sarray_cptr(arr) + len, chunk, &got, NULL)) {
+            DWORD err = GetLastError();
+            CloseHandle(h);
+            lean_dec(arr);
+            return io_result_mk_error((sstream() << "failed to read '" << fname << "': " << err).str());
+        }
+#else
+        ssize_t got = read(fd, lean_sarray_cptr(arr) + len, want);
+        if (got < 0) {
+            if (errno == EINTR) continue;
+            int errnum = errno;
+            close(fd);
+            lean_dec(arr);
+            return io_result_mk_error(decode_io_error(errnum, filename));
+        }
+#endif
+        if (got == 0) {
+            break;
+        }
+        len += static_cast<size_t>(got);
+        lean_to_sarray(arr)->m_size = len;
+    }
+#ifdef LEAN_WINDOWS
+    CloseHandle(h);
+#else
+    close(fd);
+#endif
+    return io_result_mk_ok(arr);
+}
+
+/* isNetworkFileSystem : (path : @& FilePath) → IO Bool */
+extern "C" LEAN_EXPORT obj_res lean_io_is_network_file_system(b_obj_arg path) {
+    const char* p = string_cstr(path);
+    if (strlen(p) != lean_string_size(path) - 1) {
+        return mk_embedded_nul_error(path);
+    }
+#if defined(LEAN_WINDOWS)
+    char root[MAX_PATH + 1];
+    if (!GetVolumePathNameA(p, root, sizeof(root))) {
+        return io_result_mk_error((sstream() << "failed to find the volume of '" << p << "': " << GetLastError()).str());
+    }
+    return io_result_mk_ok(box(GetDriveTypeA(root) == DRIVE_REMOTE));
+#elif defined(__APPLE__)
+    struct statfs st;
+    if (statfs(p, &st) != 0) {
+        return io_result_mk_error(decode_io_error(errno, path));
+    }
+    return io_result_mk_ok(box((st.f_flags & MNT_LOCAL) == 0));
+#elif defined(__linux__) && !defined(LEAN_EMSCRIPTEN)
+    struct statfs st;
+    if (statfs(p, &st) != 0) {
+        return io_result_mk_error(decode_io_error(errno, path));
+    }
+    switch (static_cast<unsigned long>(st.f_type) & 0xFFFFFFFFul) {
+    case 0x6969ul:      // NFS
+    case 0x517Bul:      // SMB
+    case 0xFF534D42ul:  // CIFS
+    case 0xFE534D42ul:  // SMB2
+    case 0x5346414Ful:  // AFS
+    case 0x73757245ul:  // Coda
+    case 0x00C36400ul:  // Ceph
+    case 0x01021997ul:  // 9P
+    case 0x0BD00BD0ul:  // Lustre
+    case 0x47504653ul:  // GPFS
+    case 0x564Cul:      // NCP
+        return io_result_mk_ok(box(1));
+    default:
+        return io_result_mk_ok(box(0));
+    }
+#else
+    return io_result_mk_ok(box(0));
+#endif
+}
+
+/* replaceFile : (old new : @& FilePath) → IO Unit */
+extern "C" LEAN_EXPORT obj_res lean_io_replace_file(b_obj_arg from, b_obj_arg to) {
+    const char* from_str = string_cstr(from);
+    if (strlen(from_str) != lean_string_size(from) - 1) {
+        return mk_embedded_nul_error(from);
+    }
+    const char* to_str = string_cstr(to);
+    if (strlen(to_str) != lean_string_size(to) - 1) {
+        return mk_embedded_nul_error(to);
+    }
+#ifdef LEAN_WINDOWS
+    // Without POSIX semantics, the rename fails while a reader holds `to` open. As for `.olean`
+    // files, we then delete `to` with POSIX semantics, which works while readers keep their
+    // handles, and try again. A reader that does not share delete access blocks the delete, so we
+    // also wait a little for it.
+    for (unsigned attempt = 0;; attempt++) {
+        if (MoveFileEx(from_str, to_str, MOVEFILE_REPLACE_EXISTING) != 0) {
+            return io_result_mk_ok(box(0));
+        }
+        DWORD err = GetLastError();
+        if ((err != ERROR_ACCESS_DENIED && err != ERROR_SHARING_VIOLATION) || attempt >= 200) {
+            return io_result_mk_error((sstream()
+                << "failed to replace '" << to_str << "' with '" << from_str << "': " << err).str());
+        }
+        HANDLE h = CreateFile(to_str, DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                              NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (h != INVALID_HANDLE_VALUE) {
+            FILE_DISPOSITION_INFO_EX fdi = { FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS };
+            bool deleted = SetFileInformationByHandle(h, static_cast<FILE_INFO_BY_HANDLE_CLASS>(21) /* FileDispositionInfoEx */, &fdi, sizeof(fdi)) != 0;
+            CloseHandle(h);
+            if (deleted) {
+                continue;
+            }
+        }
+        Sleep(5);
+    }
+#else
+    if (std::rename(from_str, to_str) != 0) {
+        std::ostringstream s;
+        s << from_str << " and/or " << to_str;
+        object_ref out{mk_string(s.str())};
+        return io_result_mk_error(decode_io_error(errno, out.raw()));
+    }
+    return io_result_mk_ok(box(0));
+#endif
 }
 
 extern "C" LEAN_EXPORT obj_res lean_io_rename_if_new(b_obj_arg from, b_obj_arg to) {
@@ -1492,7 +1684,7 @@ extern "C" LEAN_EXPORT obj_res lean_io_current_dir() {
     if (cwd) {
         return io_result_mk_ok(mk_string(cwd));
     } else {
-        return io_result_mk_error("failed to retrieve current working directory");
+        return io_result_mk_error(decode_io_error(errno, nullptr));
     }
 }
 
@@ -1543,7 +1735,8 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_get(b_obj_arg ref) {
         }
     } else {
         object * val = lean_to_ref(ref)->m_value;
-        lean_assert(val != nullptr);
+        if (val == nullptr)
+            lean_internal_panic("null reference read");
         inc(val);
         return val;
     }
@@ -1559,7 +1752,8 @@ extern "C" LEAN_EXPORT obj_res lean_st_ref_take(b_obj_arg ref) {
         }
     } else {
         object * val = lean_to_ref(ref)->m_value;
-        lean_assert(val != nullptr);
+        if (val == nullptr)
+            lean_internal_panic("null reference read");
         lean_to_ref(ref)->m_value = nullptr;
         return val;
     }
