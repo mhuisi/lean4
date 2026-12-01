@@ -8,6 +8,7 @@ module
 prelude
 public import Lean.Server.Completion.CompletionInfoSelection
 public import Lean.Server.CodeActions.Basic
+public import Lean.Server.ReferenceIndex.Worker
 import Lean.Language.Lean.Util
 
 public section
@@ -259,8 +260,21 @@ private def mkImportText (ctx : Elab.ContextInfo) (mod : Name) :
       text := s!"public {text}"
   text
 
+/-- Answers the auto-import queries `queries` from the reference index of this worker. -/
+def queryModules (queries : Array LeanModuleQuery) : RequestM (Option (Array LeanQueriedModule)) := do
+  let some idx ← ReferenceIndex.workerIndexMutex.atomically get
+    | return none
+  let cancelTk := (← read).cancelTk
+  try
+    let r ← idx.withSession (cancel := cancelTk.cancellationTasks.toArray.map (·.task)) fun s =>
+      queries.mapM fun q => ReferenceIndex.queryModule s q (cancelled := cancelTk.wasCancelled)
+    return some r
+  catch e =>
+    if ← cancelTk.wasCancelled then
+      return none
+    throw e
+
 def handleUnknownIdentifierCodeAction
-    (id             : JsonRpc.RequestID)
     (params         : CodeActionParams)
     (requestedRange : Lean.Syntax.Range)
     (kind           : String)
@@ -271,18 +285,9 @@ def handleUnknownIdentifierCodeAction
   let queries ← computeQueries doc requestedRange.stop
   if queries.isEmpty then
     return #[]
-  let responseTask ← RequestM.sendServerRequest LeanQueryModuleParams LeanQueryModuleResponse "$/lean/queryModule" {
-    sourceRequestID := id
-    queries := queries.map (·.toLeanModuleQuery)
-    : LeanQueryModuleParams
-  }
-  let r ← ServerTask.waitAny [
-    responseTask.mapCheap Sum.inl,
-    rc.cancelTk.requestCancellationTask.mapCheap Sum.inr
-  ]
-  let .inl (.success response) := r
-    | RequestM.checkCancelled
-      return #[]
+  let some queryResults ← queryModules (queries.map (·.toLeanModuleQuery))
+    | return #[]
+  RequestM.checkCancelled
   let headerStx := doc.initSnap.stx
   let importInsertionPos : Lsp.Position :=
     match headerStx.getTailPos? with
@@ -294,9 +299,9 @@ def handleUnknownIdentifierCodeAction
   let importInsertionRange : Lsp.Range := ⟨importInsertionPos, importInsertionPos⟩
   let mut unknownIdentifierCodeActions := #[]
   let mut hasUnambiguousImportCodeAction := false
-  let some result := response.queryResults[0]?
-    | return #[]
-  for query in queries, result in response.queryResults do
+  if queryResults.isEmpty then
+    return #[]
+  for query in queries, result in queryResults do
     for ⟨mod, decl, isExactMatch⟩ in result do
       let isDeclInEnv := query.ctx.env.contains decl
       if ! isDeclInEnv && mod == query.ctx.env.mainModule then
@@ -337,7 +342,6 @@ def handleUnknownIdentifierCodeAction
   return unknownIdentifierCodeActions
 
 def handleResolveImportAllUnknownIdentifiersCodeAction?
-    (id                      : JsonRpc.RequestID)
     (action                  : CodeAction)
     (unknownIdentifierRanges : Array Lean.Syntax.Range)
     : RequestM (Option CodeAction) := do
@@ -348,12 +352,7 @@ def handleResolveImportAllUnknownIdentifiersCodeAction?
     computeQueries doc unknownIdentifierRange.stop
   if queries.isEmpty then
     return none
-  let responseTask ← RequestM.sendServerRequest LeanQueryModuleParams LeanQueryModuleResponse "$/lean/queryModule" {
-    sourceRequestID := id
-    queries := queries.map (·.toLeanModuleQuery)
-    : LeanQueryModuleParams
-  }
-  let .success response := responseTask.get
+  let some queryResults ← queryModules (queries.map (·.toLeanModuleQuery))
     | return none
   let headerStx := doc.initSnap.stx
   let importInsertionPos : Lsp.Position :=
@@ -366,7 +365,7 @@ def handleResolveImportAllUnknownIdentifiersCodeAction?
   let importInsertionRange : Lsp.Range := ⟨importInsertionPos, importInsertionPos⟩
   let mut edits : Array TextEdit := #[]
   let mut imports : Std.HashSet Name := ∅
-  for q in queries, result in response.queryResults do
+  for q in queries, result in queryResults do
     let some ⟨mod, decl, _⟩ := result.find? fun id =>
         id.isExactMatch && ! q.ctx.env.contains id.decl
       | continue
