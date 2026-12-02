@@ -37,6 +37,7 @@ Authors: Leonardo de Moura, Sebastian Ullrich
 #include <fstream>
 #include <iomanip>
 #include <string>
+#include <algorithm>
 #include <cstdlib>
 #include <cctype>
 #include <cmath>
@@ -1278,6 +1279,86 @@ extern "C" LEAN_EXPORT obj_res lean_io_rename(b_obj_arg from, b_obj_arg to) {
     }
 #endif
     return io_result_mk_ok(box(0));
+}
+
+/* readBinFileShared : (fname : @& FilePath) → (maxBytes : UInt64) → IO ByteArray */
+extern "C" LEAN_EXPORT obj_res lean_io_read_bin_file_shared(b_obj_arg filename, uint64_t max_bytes) {
+    const char* fname = string_cstr(filename);
+    if (strlen(fname) != lean_string_size(filename) - 1) {
+        return mk_embedded_nul_error(filename);
+    }
+    uint64_t size_hint = 0;
+#ifdef LEAN_WINDOWS
+    // Unlike the CRT `open`, this shares delete access, so that another process can delete or
+    // replace the file while it is open.
+    HANDLE h = CreateFile(fname, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                          NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) {
+        DWORD err = GetLastError();
+        if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) {
+            return io_result_mk_error(decode_io_error(ENOENT, filename));
+        }
+        return io_result_mk_error((sstream() << "failed to open '" << fname << "': " << err).str());
+    }
+    LARGE_INTEGER size;
+    if (GetFileSizeEx(h, &size)) {
+        size_hint = static_cast<uint64_t>(size.QuadPart);
+    }
+#else
+    int fd = open(fname, O_RDONLY | O_CLOEXEC);
+    if (fd == -1) {
+        return io_result_mk_error(decode_io_error(errno, filename));
+    }
+    struct stat st;
+    if (fstat(fd, &st) == 0) {
+        size_hint = static_cast<uint64_t>(st.st_size);
+    }
+#endif
+    size_t capacity = static_cast<size_t>(std::min(std::max<uint64_t>(size_hint, 1), max_bytes));
+    object * arr = lean_alloc_sarray(1, 0, capacity);
+    size_t len = 0;
+    // The file can grow while it is read, so this reads until the end or `max_bytes`.
+    while (len < max_bytes) {
+        if (len == capacity) {
+            size_t new_capacity = static_cast<size_t>(std::min<uint64_t>(capacity * 2, max_bytes));
+            object * new_arr = lean_alloc_sarray(1, len, new_capacity);
+            memcpy(lean_sarray_cptr(new_arr), lean_sarray_cptr(arr), len);
+            lean_dec(arr);
+            arr = new_arr;
+            capacity = new_capacity;
+        }
+        size_t want = capacity - len;
+#ifdef LEAN_WINDOWS
+        DWORD got = 0;
+        DWORD chunk = want > 0x40000000 ? 0x40000000 : static_cast<DWORD>(want);
+        if (!ReadFile(h, lean_sarray_cptr(arr) + len, chunk, &got, NULL)) {
+            DWORD err = GetLastError();
+            CloseHandle(h);
+            lean_dec(arr);
+            return io_result_mk_error((sstream() << "failed to read '" << fname << "': " << err).str());
+        }
+#else
+        ssize_t got = read(fd, lean_sarray_cptr(arr) + len, want);
+        if (got < 0) {
+            if (errno == EINTR) continue;
+            int errnum = errno;
+            close(fd);
+            lean_dec(arr);
+            return io_result_mk_error(decode_io_error(errnum, filename));
+        }
+#endif
+        if (got == 0) {
+            break;
+        }
+        len += static_cast<size_t>(got);
+        lean_to_sarray(arr)->m_size = len;
+    }
+#ifdef LEAN_WINDOWS
+    CloseHandle(h);
+#else
+    close(fd);
+#endif
+    return io_result_mk_ok(arr);
 }
 
 /* replaceFile : (old new : @& FilePath) → IO Unit */
