@@ -8,7 +8,6 @@ module
 
 prelude
 public import Lean.Data.Lsp.Internal
-public import Lean.Data.Json.FromToJson.Basic
 import Std.Data.HashMap.Basic
 import Init.Data.ByteArray.Extra
 import Init.While
@@ -63,7 +62,6 @@ structure Ilean where
   references : Lsp.ModuleRefs
   /-- All declarations of this module. -/
   decls : Lsp.Decls
-deriving FromJson
 
 namespace Ilean
 

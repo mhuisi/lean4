@@ -3,7 +3,8 @@ import Lean.Server.ReferenceIndex
 
 /-!
 Differential test of the reference index: it indexes core module artifacts into SQLite layers and
-compares the results of all reader queries with those of the in-memory `References` map, as sets.
+compares the results of all reader queries with those of a simple in-memory oracle over the module
+data, as sets.
 
 It covers the precedence of layers (a live layer, a delta that shadows modules and hides one, and
 two base files that both hold some modules), the first-build mode against batched builds, and the
@@ -113,31 +114,6 @@ def buildLayer
     ix.finishFirstBuild
   db.close
 
-/-! ## The in-memory oracle -/
-
-def oracle (ileans : Array Ilean) : References := Id.run do
-  let mut m : ILeanMap := {}
-  for i in ileans do
-    let ordered : Array ModuleImport :=
-      i.directImports.map fun imp => {
-        module := imp.module.toName
-        uri := s!"file:///{imp.module}"
-        isAll := imp.isAll
-        isPrivate := imp.isPrivate
-        metaKind := if imp.isMeta then .meta else .nonMeta
-      }
-    let index :=
-      ordered.groupByKey (·.module) |>.toArray |> Std.TreeMap.ofArray (cmp := Name.quickCmp)
-    m :=
-      m.insert i.module {
-        moduleUri := s!"file:///{i.module}"
-        ileanPath := ""
-        directImports := { ordered, index }
-        refs := i.references
-        decls := i.decls
-      }
-  return { ileans := m, workers := {} }
-
 /-! ## Normalized results -/
 
 def showIdent : RefIdent → String
@@ -151,10 +127,75 @@ def showParent (name : String) (r s : Lsp.Range) : String := s!"{name}@{showRang
 
 def sorted (a : Array String) : Array String := a.qsort (· < ·)
 
-def oldRefs (o : References) (ident : RefIdent) (includeDef : Bool) : Array String :=
-  sorted <| (o.referringTo ident includeDef).map fun r =>
-    s!"{r.module} {showRange r.location.range} \
-      {r.parentInfo?.map fun p => showParent p.name p.range p.selectionRange}"
+/-! ## The in-memory oracle -/
+
+/-- The module data that the layers should give, by module. -/
+abbrev Oracle := Std.TreeMap Name Ilean Name.quickCmp
+
+def oracle (ileans : Array Ilean) : Oracle :=
+  Std.TreeMap.ofArray (ileans.map fun i => (i.module, i)) Name.quickCmp
+
+/-- An import with merged flags, as `module_import` stores it. -/
+structure OracleImport where
+  module : Name
+  isPrivate : Bool
+  isAll : Bool
+  metaKind : LeanImportMetaKind
+
+def mergedImports (i : Ilean) : Array OracleImport :=
+  let groups := i.directImports.groupByKey (·.module)
+  groups.toArray.map fun (m, imps) =>
+    let kinds := imps.map (·.isMeta)
+    {
+      module := m.toName
+      isPrivate := imps.all (·.isPrivate)
+      isAll := imps.any (·.isAll)
+      metaKind :=
+        if kinds.all id then
+          .meta
+        else if kinds.all (!·) then
+          .nonMeta
+        else
+          .full
+    }
+
+def Oracle.importedBy (o : Oracle) (m : Name) : Array OracleImport := Id.run do
+  let mut result := #[]
+  for (importer, i) in o do
+    for imp in mergedImports i do
+      if imp.module == m then
+        result := result.push { imp with module := importer }
+  return result
+
+/-- The modules whose rows the references of `ident` can be in. -/
+def Oracle.candidates (o : Oracle) (ident : RefIdent) : Array Ilean :=
+  match ident with
+  | .const .. => o.valuesArray
+  | .fvar m _ => (o.get? m.toName).toArray
+
+def showParentOf (decls : Decls) (parent? : Option String) : String :=
+  toString <| parent?.bind fun p =>
+    (Std.TreeMap.get? (α := String) (β := DeclInfo) decls p).map fun d =>
+      s!"{p}@{showRange d.range}/{showRange d.selectionRange}"
+
+def Oracle.references (o : Oracle) (ident : RefIdent) (includeDef : Bool)
+    : Array String := Id.run do
+  let mut result := #[]
+  for i in o.candidates ident do
+    let some info := Std.TreeMap.get? (α := RefIdent) (β := Lsp.RefInfo) i.references ident
+      | continue
+    let locs := (if includeDef then info.definition?.toArray else #[]) ++ info.usages
+    for l in locs do
+      result := result.push s!"{i.module} {showRange l.range} {showParentOf i.decls l.parentDecl?}"
+  return result
+
+def Oracle.definitionOf? (o : Oracle) (ident : RefIdent) : Option String := Id.run do
+  for i in o.candidates ident do
+    let some info := Std.TreeMap.get? (α := RefIdent) (β := Lsp.RefInfo) i.references ident
+      | continue
+    if let some l := info.definition? then
+      return some s!"{i.module} {showRange l.range} {showParentOf i.decls l.parentDecl?}"
+  return none
 
 def newLoc (r : RefLocation) : String :=
   s!"{r.module} {showRange r.range} \
@@ -164,8 +205,7 @@ def showImport (m : Name) (isPrivate isAll : Bool) (kind : LeanImportMetaKind) :
   s!"{m} {isPrivate} {isAll} {(toJson kind).compress}"
 
 /-- Compares all queries for the modules `mods` between `o` and the reader `idx`. -/
-def compare (label : String) (o : References) (idx : ReferenceIndex) (mods : Array Name)
-    : IO Unit := do
+def compare (label : String) (o : Oracle) (idx : ReferenceIndex) (mods : Array Name) : IO Unit := do
   let queries ←
     uncancelled <| idx.withSession
       (onError := fun spec e => throw <| .userError s!"{spec.path}: {e}")
@@ -173,10 +213,7 @@ def compare (label : String) (o : References) (idx : ReferenceIndex) (mods : Arr
         let mut queries := 0
         for m in mods do
           -- imports and importers
-          let oldImports := o.getDirectImports? m |>.map (·.ordered) |>.getD #[]
-          let oldImports :=
-            oldImports.groupByKey (·.module)
-              |>.valuesArray.filterMap ModuleImport.collapseIdenticalImports?
+          let oldImports := (o.get? m).map mergedImports |>.getD #[]
           let oldImports :=
             sorted <| oldImports.map fun i => showImport i.module i.isPrivate i.isAll i.metaKind
           let newImports :=
@@ -191,8 +228,10 @@ def compare (label : String) (o : References) (idx : ReferenceIndex) (mods : Arr
               (← s.importedBy m).map fun i => showImport i.module i.isPrivate i.isAll i.metaKind
           check s!"{label}: importers of {m}" (oldBy == newBy)
           queries := queries + 2
-          let some (_, refs, decls) := o.getModuleRefs? m
+          let some i := o.get? m
             | continue
+          let refs := i.references
+          let decls := i.decls
           let mut n := 0
           for (ident, info) in refs do
             n := n + 1
@@ -202,7 +241,7 @@ def compare (label : String) (o : References) (idx : ReferenceIndex) (mods : Arr
               if (n + j) % 5 != 0 then
                 continue
               let pos := locs[j].range.start
-              let oldAt := sorted <| (o.findAt m pos (includeStop := true)).map showIdent
+              let oldAt := sorted <| (refs.findAt pos (includeStop := true)).map showIdent
               let newAt :=
                 sorted <| (← s.findAt m pos (includeStop := true)).map (showIdent ·.ident)
               check s!"{label}: findAt {m} {pos.line}:{pos.character}: {oldAt} vs {newAt}"
@@ -215,7 +254,7 @@ def compare (label : String) (o : References) (idx : ReferenceIndex) (mods : Arr
               | _ => false
             if isLocal || n % 50 == 0 then
               for includeDef in [true, false] do
-                let oldR := oldRefs o ident includeDef
+                let oldR := sorted <| o.references ident includeDef
                 let newR :=
                   sorted <| (← s.references ident includeDef (limit := 100000)
                     (keep := fun _ => pure true)).locations.map newLoc
@@ -223,10 +262,7 @@ def compare (label : String) (o : References) (idx : ReferenceIndex) (mods : Arr
                   s!"{label}: references of {showIdent ident} ({includeDef}): {oldR.size} vs \
                     {newR.size}"
                   (oldR == newR)
-              let oldDef? :=
-                (o.definitionOf? ident).map fun r =>
-                  s!"{r.module} {showRange r.location.range} \
-                    {r.parentInfo?.map fun p => showParent p.name p.range p.selectionRange}"
+              let oldDef? := o.definitionOf? ident
               let newDef? := (← s.definitionOf? ident).map newLoc
               check s!"{label}: definition of {showIdent ident}: {oldDef?} vs {newDef?}"
                 (oldDef? == newDef?)
