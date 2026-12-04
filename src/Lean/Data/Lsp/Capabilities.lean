@@ -43,6 +43,8 @@ structure ShowDocumentClientCapabilities where
 
 structure WindowClientCapabilities where
   showDocument? : Option ShowDocumentClientCapabilities := none
+  /-- Whether the client supports server-initiated progress with `window/workDoneProgress/create`. -/
+  workDoneProgress? : Option Bool := none
   deriving ToJson, FromJson
 
 structure ChangeAnnotationSupport where

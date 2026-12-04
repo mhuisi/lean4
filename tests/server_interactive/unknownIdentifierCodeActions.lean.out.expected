@@ -151,30 +151,6 @@ Resolution of Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs:
     {"start": {"line": 8, "character": 33},
      "end": {"line": 8, "character": 33}},
     "context": {"diagnostics": []}}}},
- {"title": "Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs",
-  "kind": "refactor",
-  "edit":
-  {"documentChanges":
-   [{"textDocument":
-     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-     "edits":
-     [{"range":
-       {"start": {"line": 1, "character": 0},
-        "end": {"line": 1, "character": 0}},
-       "newText": "import Lean.Server.Test.Refs\n"},
-      {"range":
-       {"start": {"line": 8, "character": 10},
-        "end": {"line": 8, "character": 33}},
-       "newText": "Lean.Server.Test.Refs.test10"}]}]},
-  "data":
-  {"providerResultIndex": 0,
-   "providerName": "unknownIdentifiers",
-   "params":
-   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-    "range":
-    {"start": {"line": 8, "character": 33},
-     "end": {"line": 8, "character": 33}},
-    "context": {"diagnostics": []}}}},
  {"title": "Import all unambiguous unknown identifiers",
   "kind": "quickfix",
   "data":
@@ -227,30 +203,6 @@ Resolution of Import Lean.Server.Test.LeanServerTestRefsTest0' from Lean.Server.
       {"start": {"line": 8, "character": 10},
        "end": {"line": 8, "character": 33}},
       "newText": "Lean.Server.Test.LeanServerTestRefsTest0'"}]}]},
- "data":
- {"providerResultIndex": 0,
-  "providerName": "unknownIdentifiers",
-  "params":
-  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-   "range":
-   {"start": {"line": 8, "character": 33}, "end": {"line": 8, "character": 33}},
-   "context": {"diagnostics": []}}}}
-Resolution of Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs:
-{"title": "Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs",
- "kind": "refactor",
- "edit":
- {"documentChanges":
-  [{"textDocument":
-    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-    "edits":
-    [{"range":
-      {"start": {"line": 1, "character": 0},
-       "end": {"line": 1, "character": 0}},
-      "newText": "import Lean.Server.Test.Refs\n"},
-     {"range":
-      {"start": {"line": 8, "character": 10},
-       "end": {"line": 8, "character": 33}},
-      "newText": "Lean.Server.Test.Refs.test10"}]}]},
  "data":
  {"providerResultIndex": 0,
   "providerName": "unknownIdentifiers",
@@ -515,7 +467,7 @@ Resolution of Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs:
  "range":
  {"start": {"line": 24, "character": 33}, "end": {"line": 24, "character": 33}},
  "context": {"diagnostics": []}}
-[{"title": "Import Lean.Server.Test.Refs.test9 from Lean.Server.Test.Refs",
+[{"title": "Import LeanServerTestRefsTest0 from Lean.Server.Test.Refs",
   "kind": "quickfix",
   "edit":
   {"documentChanges":
@@ -529,175 +481,7 @@ Resolution of Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs:
       {"range":
        {"start": {"line": 24, "character": 7},
         "end": {"line": 24, "character": 33}},
-       "newText": "Lean.Server.Test.Refs.test9"}]}]},
-  "data":
-  {"providerResultIndex": 0,
-   "providerName": "unknownIdentifiers",
-   "params":
-   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-    "range":
-    {"start": {"line": 24, "character": 33},
-     "end": {"line": 24, "character": 33}},
-    "context": {"diagnostics": []}}}},
- {"title": "Import Lean.Server.Test.Refs.test8 from Lean.Server.Test.Refs",
-  "kind": "quickfix",
-  "edit":
-  {"documentChanges":
-   [{"textDocument":
-     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-     "edits":
-     [{"range":
-       {"start": {"line": 1, "character": 0},
-        "end": {"line": 1, "character": 0}},
-       "newText": "import Lean.Server.Test.Refs\n"},
-      {"range":
-       {"start": {"line": 24, "character": 7},
-        "end": {"line": 24, "character": 33}},
-       "newText": "Lean.Server.Test.Refs.test8"}]}]},
-  "data":
-  {"providerResultIndex": 0,
-   "providerName": "unknownIdentifiers",
-   "params":
-   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-    "range":
-    {"start": {"line": 24, "character": 33},
-     "end": {"line": 24, "character": 33}},
-    "context": {"diagnostics": []}}}},
- {"title": "Import Lean.Server.Test.Refs.test7 from Lean.Server.Test.Refs",
-  "kind": "quickfix",
-  "edit":
-  {"documentChanges":
-   [{"textDocument":
-     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-     "edits":
-     [{"range":
-       {"start": {"line": 1, "character": 0},
-        "end": {"line": 1, "character": 0}},
-       "newText": "import Lean.Server.Test.Refs\n"},
-      {"range":
-       {"start": {"line": 24, "character": 7},
-        "end": {"line": 24, "character": 33}},
-       "newText": "Lean.Server.Test.Refs.test7"}]}]},
-  "data":
-  {"providerResultIndex": 0,
-   "providerName": "unknownIdentifiers",
-   "params":
-   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-    "range":
-    {"start": {"line": 24, "character": 33},
-     "end": {"line": 24, "character": 33}},
-    "context": {"diagnostics": []}}}},
- {"title": "Import Lean.Server.Test.Refs.Test6 from Lean.Server.Test.Refs",
-  "kind": "quickfix",
-  "edit":
-  {"documentChanges":
-   [{"textDocument":
-     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-     "edits":
-     [{"range":
-       {"start": {"line": 1, "character": 0},
-        "end": {"line": 1, "character": 0}},
-       "newText": "import Lean.Server.Test.Refs\n"},
-      {"range":
-       {"start": {"line": 24, "character": 7},
-        "end": {"line": 24, "character": 33}},
-       "newText": "Lean.Server.Test.Refs.Test6"}]}]},
-  "data":
-  {"providerResultIndex": 0,
-   "providerName": "unknownIdentifiers",
-   "params":
-   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-    "range":
-    {"start": {"line": 24, "character": 33},
-     "end": {"line": 24, "character": 33}},
-    "context": {"diagnostics": []}}}},
- {"title": "Import Lean.Server.Test.Refs.Test5 from Lean.Server.Test.Refs",
-  "kind": "quickfix",
-  "edit":
-  {"documentChanges":
-   [{"textDocument":
-     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-     "edits":
-     [{"range":
-       {"start": {"line": 1, "character": 0},
-        "end": {"line": 1, "character": 0}},
-       "newText": "import Lean.Server.Test.Refs\n"},
-      {"range":
-       {"start": {"line": 24, "character": 7},
-        "end": {"line": 24, "character": 33}},
-       "newText": "Lean.Server.Test.Refs.Test5"}]}]},
-  "data":
-  {"providerResultIndex": 0,
-   "providerName": "unknownIdentifiers",
-   "params":
-   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-    "range":
-    {"start": {"line": 24, "character": 33},
-     "end": {"line": 24, "character": 33}},
-    "context": {"diagnostics": []}}}},
- {"title": "Import Lean.Server.Test.Refs.Test4 from Lean.Server.Test.Refs",
-  "kind": "quickfix",
-  "edit":
-  {"documentChanges":
-   [{"textDocument":
-     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-     "edits":
-     [{"range":
-       {"start": {"line": 1, "character": 0},
-        "end": {"line": 1, "character": 0}},
-       "newText": "import Lean.Server.Test.Refs\n"},
-      {"range":
-       {"start": {"line": 24, "character": 7},
-        "end": {"line": 24, "character": 33}},
-       "newText": "Lean.Server.Test.Refs.Test4"}]}]},
-  "data":
-  {"providerResultIndex": 0,
-   "providerName": "unknownIdentifiers",
-   "params":
-   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-    "range":
-    {"start": {"line": 24, "character": 33},
-     "end": {"line": 24, "character": 33}},
-    "context": {"diagnostics": []}}}},
- {"title": "Import Lean.Server.Test.Refs.Test3 from Lean.Server.Test.Refs",
-  "kind": "quickfix",
-  "edit":
-  {"documentChanges":
-   [{"textDocument":
-     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-     "edits":
-     [{"range":
-       {"start": {"line": 1, "character": 0},
-        "end": {"line": 1, "character": 0}},
-       "newText": "import Lean.Server.Test.Refs\n"},
-      {"range":
-       {"start": {"line": 24, "character": 7},
-        "end": {"line": 24, "character": 33}},
-       "newText": "Lean.Server.Test.Refs.Test3"}]}]},
-  "data":
-  {"providerResultIndex": 0,
-   "providerName": "unknownIdentifiers",
-   "params":
-   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-    "range":
-    {"start": {"line": 24, "character": 33},
-     "end": {"line": 24, "character": 33}},
-    "context": {"diagnostics": []}}}},
- {"title": "Import Lean.Server.Test.Refs.Test2 from Lean.Server.Test.Refs",
-  "kind": "quickfix",
-  "edit":
-  {"documentChanges":
-   [{"textDocument":
-     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-     "edits":
-     [{"range":
-       {"start": {"line": 1, "character": 0},
-        "end": {"line": 1, "character": 0}},
-       "newText": "import Lean.Server.Test.Refs\n"},
-      {"range":
-       {"start": {"line": 24, "character": 7},
-        "end": {"line": 24, "character": 33}},
-       "newText": "Lean.Server.Test.Refs.Test2"}]}]},
+       "newText": "LeanServerTestRefsTest0"}]}]},
   "data":
   {"providerResultIndex": 0,
    "providerName": "unknownIdentifiers",
@@ -731,7 +515,7 @@ Resolution of Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs:
     {"start": {"line": 24, "character": 33},
      "end": {"line": 24, "character": 33}},
     "context": {"diagnostics": []}}}},
- {"title": "Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs",
+ {"title": "Import Lean.Server.Test.Refs.Test2 from Lean.Server.Test.Refs",
   "kind": "quickfix",
   "edit":
   {"documentChanges":
@@ -745,7 +529,175 @@ Resolution of Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs:
       {"range":
        {"start": {"line": 24, "character": 7},
         "end": {"line": 24, "character": 33}},
-       "newText": "Lean.Server.Test.Refs.test10"}]}]},
+       "newText": "Lean.Server.Test.Refs.Test2"}]}]},
+  "data":
+  {"providerResultIndex": 0,
+   "providerName": "unknownIdentifiers",
+   "params":
+   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+    "range":
+    {"start": {"line": 24, "character": 33},
+     "end": {"line": 24, "character": 33}},
+    "context": {"diagnostics": []}}}},
+ {"title": "Import Lean.Server.Test.Refs.Test3 from Lean.Server.Test.Refs",
+  "kind": "quickfix",
+  "edit":
+  {"documentChanges":
+   [{"textDocument":
+     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+     "edits":
+     [{"range":
+       {"start": {"line": 1, "character": 0},
+        "end": {"line": 1, "character": 0}},
+       "newText": "import Lean.Server.Test.Refs\n"},
+      {"range":
+       {"start": {"line": 24, "character": 7},
+        "end": {"line": 24, "character": 33}},
+       "newText": "Lean.Server.Test.Refs.Test3"}]}]},
+  "data":
+  {"providerResultIndex": 0,
+   "providerName": "unknownIdentifiers",
+   "params":
+   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+    "range":
+    {"start": {"line": 24, "character": 33},
+     "end": {"line": 24, "character": 33}},
+    "context": {"diagnostics": []}}}},
+ {"title": "Import Lean.Server.Test.Refs.Test4 from Lean.Server.Test.Refs",
+  "kind": "quickfix",
+  "edit":
+  {"documentChanges":
+   [{"textDocument":
+     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+     "edits":
+     [{"range":
+       {"start": {"line": 1, "character": 0},
+        "end": {"line": 1, "character": 0}},
+       "newText": "import Lean.Server.Test.Refs\n"},
+      {"range":
+       {"start": {"line": 24, "character": 7},
+        "end": {"line": 24, "character": 33}},
+       "newText": "Lean.Server.Test.Refs.Test4"}]}]},
+  "data":
+  {"providerResultIndex": 0,
+   "providerName": "unknownIdentifiers",
+   "params":
+   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+    "range":
+    {"start": {"line": 24, "character": 33},
+     "end": {"line": 24, "character": 33}},
+    "context": {"diagnostics": []}}}},
+ {"title": "Import Lean.Server.Test.Refs.Test5 from Lean.Server.Test.Refs",
+  "kind": "quickfix",
+  "edit":
+  {"documentChanges":
+   [{"textDocument":
+     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+     "edits":
+     [{"range":
+       {"start": {"line": 1, "character": 0},
+        "end": {"line": 1, "character": 0}},
+       "newText": "import Lean.Server.Test.Refs\n"},
+      {"range":
+       {"start": {"line": 24, "character": 7},
+        "end": {"line": 24, "character": 33}},
+       "newText": "Lean.Server.Test.Refs.Test5"}]}]},
+  "data":
+  {"providerResultIndex": 0,
+   "providerName": "unknownIdentifiers",
+   "params":
+   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+    "range":
+    {"start": {"line": 24, "character": 33},
+     "end": {"line": 24, "character": 33}},
+    "context": {"diagnostics": []}}}},
+ {"title": "Import Lean.Server.Test.Refs.Test6 from Lean.Server.Test.Refs",
+  "kind": "quickfix",
+  "edit":
+  {"documentChanges":
+   [{"textDocument":
+     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+     "edits":
+     [{"range":
+       {"start": {"line": 1, "character": 0},
+        "end": {"line": 1, "character": 0}},
+       "newText": "import Lean.Server.Test.Refs\n"},
+      {"range":
+       {"start": {"line": 24, "character": 7},
+        "end": {"line": 24, "character": 33}},
+       "newText": "Lean.Server.Test.Refs.Test6"}]}]},
+  "data":
+  {"providerResultIndex": 0,
+   "providerName": "unknownIdentifiers",
+   "params":
+   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+    "range":
+    {"start": {"line": 24, "character": 33},
+     "end": {"line": 24, "character": 33}},
+    "context": {"diagnostics": []}}}},
+ {"title": "Import Lean.Server.Test.Refs.test7 from Lean.Server.Test.Refs",
+  "kind": "quickfix",
+  "edit":
+  {"documentChanges":
+   [{"textDocument":
+     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+     "edits":
+     [{"range":
+       {"start": {"line": 1, "character": 0},
+        "end": {"line": 1, "character": 0}},
+       "newText": "import Lean.Server.Test.Refs\n"},
+      {"range":
+       {"start": {"line": 24, "character": 7},
+        "end": {"line": 24, "character": 33}},
+       "newText": "Lean.Server.Test.Refs.test7"}]}]},
+  "data":
+  {"providerResultIndex": 0,
+   "providerName": "unknownIdentifiers",
+   "params":
+   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+    "range":
+    {"start": {"line": 24, "character": 33},
+     "end": {"line": 24, "character": 33}},
+    "context": {"diagnostics": []}}}},
+ {"title": "Import Lean.Server.Test.Refs.test8 from Lean.Server.Test.Refs",
+  "kind": "quickfix",
+  "edit":
+  {"documentChanges":
+   [{"textDocument":
+     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+     "edits":
+     [{"range":
+       {"start": {"line": 1, "character": 0},
+        "end": {"line": 1, "character": 0}},
+       "newText": "import Lean.Server.Test.Refs\n"},
+      {"range":
+       {"start": {"line": 24, "character": 7},
+        "end": {"line": 24, "character": 33}},
+       "newText": "Lean.Server.Test.Refs.test8"}]}]},
+  "data":
+  {"providerResultIndex": 0,
+   "providerName": "unknownIdentifiers",
+   "params":
+   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+    "range":
+    {"start": {"line": 24, "character": 33},
+     "end": {"line": 24, "character": 33}},
+    "context": {"diagnostics": []}}}},
+ {"title": "Import Lean.Server.Test.Refs.test9 from Lean.Server.Test.Refs",
+  "kind": "quickfix",
+  "edit":
+  {"documentChanges":
+   [{"textDocument":
+     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+     "edits":
+     [{"range":
+       {"start": {"line": 1, "character": 0},
+        "end": {"line": 1, "character": 0}},
+       "newText": "import Lean.Server.Test.Refs\n"},
+      {"range":
+       {"start": {"line": 24, "character": 7},
+        "end": {"line": 24, "character": 33}},
+       "newText": "Lean.Server.Test.Refs.test9"}]}]},
   "data":
   {"providerResultIndex": 0,
    "providerName": "unknownIdentifiers",
@@ -755,8 +707,8 @@ Resolution of Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs:
     {"start": {"line": 24, "character": 33},
      "end": {"line": 24, "character": 33}},
     "context": {"diagnostics": []}}}}]
-Resolution of Import Lean.Server.Test.Refs.test9 from Lean.Server.Test.Refs:
-{"title": "Import Lean.Server.Test.Refs.test9 from Lean.Server.Test.Refs",
+Resolution of Import LeanServerTestRefsTest0 from Lean.Server.Test.Refs:
+{"title": "Import LeanServerTestRefsTest0 from Lean.Server.Test.Refs",
  "kind": "quickfix",
  "edit":
  {"documentChanges":
@@ -770,182 +722,7 @@ Resolution of Import Lean.Server.Test.Refs.test9 from Lean.Server.Test.Refs:
      {"range":
       {"start": {"line": 24, "character": 7},
        "end": {"line": 24, "character": 33}},
-      "newText": "Lean.Server.Test.Refs.test9"}]}]},
- "data":
- {"providerResultIndex": 0,
-  "providerName": "unknownIdentifiers",
-  "params":
-  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-   "range":
-   {"start": {"line": 24, "character": 33},
-    "end": {"line": 24, "character": 33}},
-   "context": {"diagnostics": []}}}}
-Resolution of Import Lean.Server.Test.Refs.test8 from Lean.Server.Test.Refs:
-{"title": "Import Lean.Server.Test.Refs.test8 from Lean.Server.Test.Refs",
- "kind": "quickfix",
- "edit":
- {"documentChanges":
-  [{"textDocument":
-    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-    "edits":
-    [{"range":
-      {"start": {"line": 1, "character": 0},
-       "end": {"line": 1, "character": 0}},
-      "newText": "import Lean.Server.Test.Refs\n"},
-     {"range":
-      {"start": {"line": 24, "character": 7},
-       "end": {"line": 24, "character": 33}},
-      "newText": "Lean.Server.Test.Refs.test8"}]}]},
- "data":
- {"providerResultIndex": 0,
-  "providerName": "unknownIdentifiers",
-  "params":
-  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-   "range":
-   {"start": {"line": 24, "character": 33},
-    "end": {"line": 24, "character": 33}},
-   "context": {"diagnostics": []}}}}
-Resolution of Import Lean.Server.Test.Refs.test7 from Lean.Server.Test.Refs:
-{"title": "Import Lean.Server.Test.Refs.test7 from Lean.Server.Test.Refs",
- "kind": "quickfix",
- "edit":
- {"documentChanges":
-  [{"textDocument":
-    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-    "edits":
-    [{"range":
-      {"start": {"line": 1, "character": 0},
-       "end": {"line": 1, "character": 0}},
-      "newText": "import Lean.Server.Test.Refs\n"},
-     {"range":
-      {"start": {"line": 24, "character": 7},
-       "end": {"line": 24, "character": 33}},
-      "newText": "Lean.Server.Test.Refs.test7"}]}]},
- "data":
- {"providerResultIndex": 0,
-  "providerName": "unknownIdentifiers",
-  "params":
-  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-   "range":
-   {"start": {"line": 24, "character": 33},
-    "end": {"line": 24, "character": 33}},
-   "context": {"diagnostics": []}}}}
-Resolution of Import Lean.Server.Test.Refs.Test6 from Lean.Server.Test.Refs:
-{"title": "Import Lean.Server.Test.Refs.Test6 from Lean.Server.Test.Refs",
- "kind": "quickfix",
- "edit":
- {"documentChanges":
-  [{"textDocument":
-    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-    "edits":
-    [{"range":
-      {"start": {"line": 1, "character": 0},
-       "end": {"line": 1, "character": 0}},
-      "newText": "import Lean.Server.Test.Refs\n"},
-     {"range":
-      {"start": {"line": 24, "character": 7},
-       "end": {"line": 24, "character": 33}},
-      "newText": "Lean.Server.Test.Refs.Test6"}]}]},
- "data":
- {"providerResultIndex": 0,
-  "providerName": "unknownIdentifiers",
-  "params":
-  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-   "range":
-   {"start": {"line": 24, "character": 33},
-    "end": {"line": 24, "character": 33}},
-   "context": {"diagnostics": []}}}}
-Resolution of Import Lean.Server.Test.Refs.Test5 from Lean.Server.Test.Refs:
-{"title": "Import Lean.Server.Test.Refs.Test5 from Lean.Server.Test.Refs",
- "kind": "quickfix",
- "edit":
- {"documentChanges":
-  [{"textDocument":
-    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-    "edits":
-    [{"range":
-      {"start": {"line": 1, "character": 0},
-       "end": {"line": 1, "character": 0}},
-      "newText": "import Lean.Server.Test.Refs\n"},
-     {"range":
-      {"start": {"line": 24, "character": 7},
-       "end": {"line": 24, "character": 33}},
-      "newText": "Lean.Server.Test.Refs.Test5"}]}]},
- "data":
- {"providerResultIndex": 0,
-  "providerName": "unknownIdentifiers",
-  "params":
-  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-   "range":
-   {"start": {"line": 24, "character": 33},
-    "end": {"line": 24, "character": 33}},
-   "context": {"diagnostics": []}}}}
-Resolution of Import Lean.Server.Test.Refs.Test4 from Lean.Server.Test.Refs:
-{"title": "Import Lean.Server.Test.Refs.Test4 from Lean.Server.Test.Refs",
- "kind": "quickfix",
- "edit":
- {"documentChanges":
-  [{"textDocument":
-    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-    "edits":
-    [{"range":
-      {"start": {"line": 1, "character": 0},
-       "end": {"line": 1, "character": 0}},
-      "newText": "import Lean.Server.Test.Refs\n"},
-     {"range":
-      {"start": {"line": 24, "character": 7},
-       "end": {"line": 24, "character": 33}},
-      "newText": "Lean.Server.Test.Refs.Test4"}]}]},
- "data":
- {"providerResultIndex": 0,
-  "providerName": "unknownIdentifiers",
-  "params":
-  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-   "range":
-   {"start": {"line": 24, "character": 33},
-    "end": {"line": 24, "character": 33}},
-   "context": {"diagnostics": []}}}}
-Resolution of Import Lean.Server.Test.Refs.Test3 from Lean.Server.Test.Refs:
-{"title": "Import Lean.Server.Test.Refs.Test3 from Lean.Server.Test.Refs",
- "kind": "quickfix",
- "edit":
- {"documentChanges":
-  [{"textDocument":
-    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-    "edits":
-    [{"range":
-      {"start": {"line": 1, "character": 0},
-       "end": {"line": 1, "character": 0}},
-      "newText": "import Lean.Server.Test.Refs\n"},
-     {"range":
-      {"start": {"line": 24, "character": 7},
-       "end": {"line": 24, "character": 33}},
-      "newText": "Lean.Server.Test.Refs.Test3"}]}]},
- "data":
- {"providerResultIndex": 0,
-  "providerName": "unknownIdentifiers",
-  "params":
-  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
-   "range":
-   {"start": {"line": 24, "character": 33},
-    "end": {"line": 24, "character": 33}},
-   "context": {"diagnostics": []}}}}
-Resolution of Import Lean.Server.Test.Refs.Test2 from Lean.Server.Test.Refs:
-{"title": "Import Lean.Server.Test.Refs.Test2 from Lean.Server.Test.Refs",
- "kind": "quickfix",
- "edit":
- {"documentChanges":
-  [{"textDocument":
-    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
-    "edits":
-    [{"range":
-      {"start": {"line": 1, "character": 0},
-       "end": {"line": 1, "character": 0}},
-      "newText": "import Lean.Server.Test.Refs\n"},
-     {"range":
-      {"start": {"line": 24, "character": 7},
-       "end": {"line": 24, "character": 33}},
-      "newText": "Lean.Server.Test.Refs.Test2"}]}]},
+      "newText": "LeanServerTestRefsTest0"}]}]},
  "data":
  {"providerResultIndex": 0,
   "providerName": "unknownIdentifiers",
@@ -980,8 +757,8 @@ Resolution of Import Lean.Server.Test.Refs.Test1 from Lean.Server.Test.Refs:
    {"start": {"line": 24, "character": 33},
     "end": {"line": 24, "character": 33}},
    "context": {"diagnostics": []}}}}
-Resolution of Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs:
-{"title": "Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs",
+Resolution of Import Lean.Server.Test.Refs.Test2 from Lean.Server.Test.Refs:
+{"title": "Import Lean.Server.Test.Refs.Test2 from Lean.Server.Test.Refs",
  "kind": "quickfix",
  "edit":
  {"documentChanges":
@@ -995,7 +772,182 @@ Resolution of Import Lean.Server.Test.Refs.test10 from Lean.Server.Test.Refs:
      {"range":
       {"start": {"line": 24, "character": 7},
        "end": {"line": 24, "character": 33}},
-      "newText": "Lean.Server.Test.Refs.test10"}]}]},
+      "newText": "Lean.Server.Test.Refs.Test2"}]}]},
+ "data":
+ {"providerResultIndex": 0,
+  "providerName": "unknownIdentifiers",
+  "params":
+  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+   "range":
+   {"start": {"line": 24, "character": 33},
+    "end": {"line": 24, "character": 33}},
+   "context": {"diagnostics": []}}}}
+Resolution of Import Lean.Server.Test.Refs.Test3 from Lean.Server.Test.Refs:
+{"title": "Import Lean.Server.Test.Refs.Test3 from Lean.Server.Test.Refs",
+ "kind": "quickfix",
+ "edit":
+ {"documentChanges":
+  [{"textDocument":
+    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+    "edits":
+    [{"range":
+      {"start": {"line": 1, "character": 0},
+       "end": {"line": 1, "character": 0}},
+      "newText": "import Lean.Server.Test.Refs\n"},
+     {"range":
+      {"start": {"line": 24, "character": 7},
+       "end": {"line": 24, "character": 33}},
+      "newText": "Lean.Server.Test.Refs.Test3"}]}]},
+ "data":
+ {"providerResultIndex": 0,
+  "providerName": "unknownIdentifiers",
+  "params":
+  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+   "range":
+   {"start": {"line": 24, "character": 33},
+    "end": {"line": 24, "character": 33}},
+   "context": {"diagnostics": []}}}}
+Resolution of Import Lean.Server.Test.Refs.Test4 from Lean.Server.Test.Refs:
+{"title": "Import Lean.Server.Test.Refs.Test4 from Lean.Server.Test.Refs",
+ "kind": "quickfix",
+ "edit":
+ {"documentChanges":
+  [{"textDocument":
+    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+    "edits":
+    [{"range":
+      {"start": {"line": 1, "character": 0},
+       "end": {"line": 1, "character": 0}},
+      "newText": "import Lean.Server.Test.Refs\n"},
+     {"range":
+      {"start": {"line": 24, "character": 7},
+       "end": {"line": 24, "character": 33}},
+      "newText": "Lean.Server.Test.Refs.Test4"}]}]},
+ "data":
+ {"providerResultIndex": 0,
+  "providerName": "unknownIdentifiers",
+  "params":
+  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+   "range":
+   {"start": {"line": 24, "character": 33},
+    "end": {"line": 24, "character": 33}},
+   "context": {"diagnostics": []}}}}
+Resolution of Import Lean.Server.Test.Refs.Test5 from Lean.Server.Test.Refs:
+{"title": "Import Lean.Server.Test.Refs.Test5 from Lean.Server.Test.Refs",
+ "kind": "quickfix",
+ "edit":
+ {"documentChanges":
+  [{"textDocument":
+    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+    "edits":
+    [{"range":
+      {"start": {"line": 1, "character": 0},
+       "end": {"line": 1, "character": 0}},
+      "newText": "import Lean.Server.Test.Refs\n"},
+     {"range":
+      {"start": {"line": 24, "character": 7},
+       "end": {"line": 24, "character": 33}},
+      "newText": "Lean.Server.Test.Refs.Test5"}]}]},
+ "data":
+ {"providerResultIndex": 0,
+  "providerName": "unknownIdentifiers",
+  "params":
+  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+   "range":
+   {"start": {"line": 24, "character": 33},
+    "end": {"line": 24, "character": 33}},
+   "context": {"diagnostics": []}}}}
+Resolution of Import Lean.Server.Test.Refs.Test6 from Lean.Server.Test.Refs:
+{"title": "Import Lean.Server.Test.Refs.Test6 from Lean.Server.Test.Refs",
+ "kind": "quickfix",
+ "edit":
+ {"documentChanges":
+  [{"textDocument":
+    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+    "edits":
+    [{"range":
+      {"start": {"line": 1, "character": 0},
+       "end": {"line": 1, "character": 0}},
+      "newText": "import Lean.Server.Test.Refs\n"},
+     {"range":
+      {"start": {"line": 24, "character": 7},
+       "end": {"line": 24, "character": 33}},
+      "newText": "Lean.Server.Test.Refs.Test6"}]}]},
+ "data":
+ {"providerResultIndex": 0,
+  "providerName": "unknownIdentifiers",
+  "params":
+  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+   "range":
+   {"start": {"line": 24, "character": 33},
+    "end": {"line": 24, "character": 33}},
+   "context": {"diagnostics": []}}}}
+Resolution of Import Lean.Server.Test.Refs.test7 from Lean.Server.Test.Refs:
+{"title": "Import Lean.Server.Test.Refs.test7 from Lean.Server.Test.Refs",
+ "kind": "quickfix",
+ "edit":
+ {"documentChanges":
+  [{"textDocument":
+    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+    "edits":
+    [{"range":
+      {"start": {"line": 1, "character": 0},
+       "end": {"line": 1, "character": 0}},
+      "newText": "import Lean.Server.Test.Refs\n"},
+     {"range":
+      {"start": {"line": 24, "character": 7},
+       "end": {"line": 24, "character": 33}},
+      "newText": "Lean.Server.Test.Refs.test7"}]}]},
+ "data":
+ {"providerResultIndex": 0,
+  "providerName": "unknownIdentifiers",
+  "params":
+  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+   "range":
+   {"start": {"line": 24, "character": 33},
+    "end": {"line": 24, "character": 33}},
+   "context": {"diagnostics": []}}}}
+Resolution of Import Lean.Server.Test.Refs.test8 from Lean.Server.Test.Refs:
+{"title": "Import Lean.Server.Test.Refs.test8 from Lean.Server.Test.Refs",
+ "kind": "quickfix",
+ "edit":
+ {"documentChanges":
+  [{"textDocument":
+    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+    "edits":
+    [{"range":
+      {"start": {"line": 1, "character": 0},
+       "end": {"line": 1, "character": 0}},
+      "newText": "import Lean.Server.Test.Refs\n"},
+     {"range":
+      {"start": {"line": 24, "character": 7},
+       "end": {"line": 24, "character": 33}},
+      "newText": "Lean.Server.Test.Refs.test8"}]}]},
+ "data":
+ {"providerResultIndex": 0,
+  "providerName": "unknownIdentifiers",
+  "params":
+  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+   "range":
+   {"start": {"line": 24, "character": 33},
+    "end": {"line": 24, "character": 33}},
+   "context": {"diagnostics": []}}}}
+Resolution of Import Lean.Server.Test.Refs.test9 from Lean.Server.Test.Refs:
+{"title": "Import Lean.Server.Test.Refs.test9 from Lean.Server.Test.Refs",
+ "kind": "quickfix",
+ "edit":
+ {"documentChanges":
+  [{"textDocument":
+    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+    "edits":
+    [{"range":
+      {"start": {"line": 1, "character": 0},
+       "end": {"line": 1, "character": 0}},
+      "newText": "import Lean.Server.Test.Refs\n"},
+     {"range":
+      {"start": {"line": 24, "character": 7},
+       "end": {"line": 24, "character": 33}},
+      "newText": "Lean.Server.Test.Refs.test9"}]}]},
  "data":
  {"providerResultIndex": 0,
   "providerName": "unknownIdentifiers",
@@ -1276,6 +1228,26 @@ Resolution of Change to veryLongAndHopefullyVeryUniqueFoobar0:
     "range":
     {"start": {"line": 49, "character": 65},
      "end": {"line": 49, "character": 65}},
+    "context": {"diagnostics": []}}}},
+ {"title": "Change to Foobar.veryLongAndHopefullyVeryUniqueFoobar0",
+  "kind": "quickfix",
+  "edit":
+  {"documentChanges":
+   [{"textDocument":
+     {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+     "edits":
+     [{"range":
+       {"start": {"line": 49, "character": 32},
+        "end": {"line": 49, "character": 65}},
+       "newText": "veryLongAndHopefullyVeryUniqueFoobar0"}]}]},
+  "data":
+  {"providerResultIndex": 0,
+   "providerName": "unknownIdentifiers",
+   "params":
+   {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+    "range":
+    {"start": {"line": 49, "character": 65},
+     "end": {"line": 49, "character": 65}},
     "context": {"diagnostics": []}}}}]
 Resolution of Change to Foobar.veryLongAndHopefullyVeryUniqueBar0:
 {"title": "Change to Foobar.veryLongAndHopefullyVeryUniqueBar0",
@@ -1289,6 +1261,27 @@ Resolution of Change to Foobar.veryLongAndHopefullyVeryUniqueBar0:
       {"start": {"line": 49, "character": 32},
        "end": {"line": 49, "character": 65}},
       "newText": "veryLongAndHopefullyVeryUniqueBar0"}]}]},
+ "data":
+ {"providerResultIndex": 0,
+  "providerName": "unknownIdentifiers",
+  "params":
+  {"textDocument": {"uri": "file:///unknownIdentifierCodeActions.lean"},
+   "range":
+   {"start": {"line": 49, "character": 65},
+    "end": {"line": 49, "character": 65}},
+   "context": {"diagnostics": []}}}}
+Resolution of Change to Foobar.veryLongAndHopefullyVeryUniqueFoobar0:
+{"title": "Change to Foobar.veryLongAndHopefullyVeryUniqueFoobar0",
+ "kind": "quickfix",
+ "edit":
+ {"documentChanges":
+  [{"textDocument":
+    {"version": 1, "uri": "file:///unknownIdentifierCodeActions.lean"},
+    "edits":
+    [{"range":
+      {"start": {"line": 49, "character": 32},
+       "end": {"line": 49, "character": 65}},
+      "newText": "veryLongAndHopefullyVeryUniqueFoobar0"}]}]},
  "data":
  {"providerResultIndex": 0,
   "providerName": "unknownIdentifiers",

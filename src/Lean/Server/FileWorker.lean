@@ -20,6 +20,7 @@ public import Lean.Server.FileWorker.WidgetRequests
 public import Lean.Server.FileWorker.SetupFile
 public import Lean.Server.Completion.ImportCompletion
 public import Lean.Server.CodeActions.UnknownIdentifier
+public import Lean.Server.ReferenceIndex.Worker
 
 import Init.Data.String.OrderInstances
 
@@ -100,6 +101,10 @@ structure WorkerContext where
   context-free tasks such as editing delay.
   -/
   cmdlineOpts              : Options
+  /-- The reference index of this worker, if the watchdog has one. -/
+  referenceIndex?          : Option ReferenceIndex.WorkerIndex
+  /-- The writer of this worker for the live layer of the reference index, if the watchdog has one. -/
+  liveWriter?              : Option ReferenceIndex.LiveWriter
 
 def WorkerContext.modifyGetPartialHandler (ctx : WorkerContext) (method : String)
     (f : PartialHandlerInfo → α × PartialHandlerInfo) : BaseIO α :=
@@ -145,28 +150,28 @@ def WorkerContext.resolveServerRequestResponse (ctx : WorkerContext) (id : Reque
 
 /-! # Asynchronous snapshot elaboration -/
 
+/--
+The direct imports of the file, from its header. The header does not change during the life of a
+worker.
+-/
+private builtin_initialize directImportsMutex : Std.Mutex (Array ImportInfo) ← Std.Mutex.new #[]
+
 section Elab
-  -- Placed here instead of Lean.Server.Utils because of an import loop
-  private def mkIleanInfoNotification (method : String) (m : DocumentMeta)
-      (trees : Array Elab.InfoTree) : BaseIO (JsonRpc.Notification Lsp.LeanIleanInfoParams) := do
-    let (references, decls) ← findModuleRefs m.text trees (localVars := true) |>.toLspModuleRefs
-    let param := { version := m.version, references, decls }
-    return { method, param }
+  /-- The data of the open file for the live layer of the reference index. -/
+  private def mkLiveIlean (doc : EditableDocumentCore) (trees : Array Elab.InfoTree) :
+      BaseIO Ilean := do
+    let (references, decls) ← findModuleRefs doc.meta.text trees (localVars := true) |>.toLspModuleRefs
+    return {
+      module := doc.meta.mod
+      directImports := ← directImportsMutex.atomically get
+      references
+      decls
+    }
 
-  private def mkIleanHeaderSetupInfoNotification (m : DocumentMeta)
-      (directImports : Array ImportInfo) (isSetupFailure : Bool) :
-      JsonRpc.Notification Lsp.LeanILeanHeaderSetupInfoParams := {
-    method := "$/lean/ileanHeaderSetupInfo"
-    param := { version := m.version, directImports, isSetupFailure }
-  }
-
-  private def mkIleanInfoUpdateNotification : DocumentMeta → Array Elab.InfoTree →
-      BaseIO (JsonRpc.Notification Lsp.LeanIleanInfoParams) :=
-    mkIleanInfoNotification "$/lean/ileanInfoUpdate"
-
-  private def mkIleanInfoFinalNotification : DocumentMeta → Array Elab.InfoTree →
-      BaseIO (JsonRpc.Notification Lsp.LeanIleanInfoParams) :=
-    mkIleanInfoNotification "$/lean/ileanInfoFinal"
+  /-- Queues a write into the live layer of the reference index, if the worker has one. -/
+  private def writeLive (ctx : WorkerContext) (act : ReferenceIndex.LiveWriter → BaseIO Unit)
+      : BaseIO Unit := do
+    ctx.liveWriter?.forM act
 
   /-- Yields a `$/lean/importClosure` notification. -/
   private def mkImportClosureNotification (importClosure : Array DocumentUri)
@@ -181,7 +186,7 @@ section Elab
     hasBlocked := false
     /-- All info trees encountered so far. -/
     allInfoTrees : Array Elab.InfoTree := #[]
-    /-- New info trees encountered since we last sent a .ilean update notification. -/
+    /-- New info trees encountered since we last wrote a batch into the live layer. -/
     newInfoTrees : Array Elab.InfoTree := #[]
     /-- Whether we encountered any snapshot with `Snapshot.isFatal`. -/
     hasFatal := false
@@ -212,8 +217,8 @@ This option can only be set on the command line, not in the lakefile or via `set
 
   open Language in
   /--
-    Reports status of a snapshot tree incrementally to the user: progress,
-    diagnostics, .ilean reference information.
+    Reports status of a snapshot tree incrementally to the user: progress and diagnostics.
+    Also writes the reference information of the file into the live layer of the reference index.
 
     See also section "Communication" in Lean/Server/README.md.
 
@@ -228,6 +233,9 @@ This option can only be set on the command line, not in the lakefile or via `set
       (cancelTk : CancelToken) : BaseIO (ServerTask Unit) :=
     ServerTask.BaseIO.asTask do
       IO.sleep (server.reportDelayMs.get ctx.cmdlineOpts).toUInt32 -- "Debouncing 1."
+      if (← cancelTk.isSet) then
+        return ()
+      writeLive ctx (·.startVersion doc.meta.version)
       let (_, st) ← handleTasks #[.finished none <| toSnapshotTree doc.initSnap] |>.run {}
       if (← cancelTk.isSet) then
         return ()
@@ -238,9 +246,9 @@ This option can only be set on the command line, not in the lakefile or via `set
         discard <| ctx.chanOut.send <| .ofMsg <| mkFileProgressDoneNotification doc.meta
       unless st.hasBlocked do  -- "Debouncing 4."
         publishDiagnostics ctx doc
-      -- This will overwrite existing ilean info for the file, in case something
-      -- went wrong during the incremental updates.
-      ctx.chanOut.sync.send <| .ofMsg <| ← mkIleanInfoFinalNotification doc.meta st.allInfoTrees
+      -- This replaces the rows of the incremental updates and marks the version as final.
+      let ilean ← mkLiveIlean doc st.allInfoTrees
+      writeLive ctx (·.writeFinal doc.meta.version ilean)
       return ()
   where
     /--
@@ -318,7 +326,8 @@ This option can only be set on the command line, not in the lakefile or via `set
       if let some itree := node.element.infoTree? then
         let mut newInfoTrees := (← get).newInfoTrees.push itree
         if (← get).hasBlocked then
-          ctx.chanOut.sync.send <| .ofMsg <| ← mkIleanInfoUpdateNotification doc.meta newInfoTrees
+          let ilean ← mkLiveIlean doc newInfoTrees
+          writeLive ctx (·.appendBatch doc.meta.version ilean)
           newInfoTrees := #[]
         modify fun st => { st with newInfoTrees, allInfoTrees := st.allInfoTrees.push itree }
 
@@ -376,6 +385,7 @@ def setupImports
     (doc         : DocumentMeta)
     (cmdlineOpts : Options)
     (chanOut     : Std.Channel OutputMessage)
+    (onSetupFailure : IO Unit)
     (stx         : Elab.HeaderSyntax)
     : Language.ProcessingT IO (Except Language.Lean.HeaderProcessedSnapshot SetupImportsResult) := do
   let importsAlreadyLoaded ← importsLoadedRef.modifyGet ((·, true))
@@ -400,8 +410,9 @@ def setupImports
     chanOut.sync.send <| .ofMsg <| mkPublishDiagnosticsNotification doc #[progressDiagnostic]
   let isSetupError := fileSetupResult matches .importsOutOfDate
     || fileSetupResult matches .error ..
-  chanOut.sync.send <| .ofMsg <|
-    mkIleanHeaderSetupInfoNotification doc (collectImports stx) isSetupError
+  directImportsMutex.atomically (set (collectImports stx))
+  if isSetupError then
+    onSetupFailure
   -- clear progress notifications in the end
   chanOut.sync.send <| .ofMsg <| mkPublishDiagnosticsNotification doc #[]
   let setup ← do
@@ -463,7 +474,21 @@ section Initialization
           -- Emit a refresh request after a file worker restart.
           pendingRefreshInfo? := some { lastRefreshTimestamp := timestamp, successiveRefreshAttempts := 0 }
         })
-    let processor := Language.Lean.process (setupImports doc opts chanOut)
+    let indexOpts? := initParams.initializationOptions?.bind (·.referenceIndex?)
+    let referenceIndex? ← ReferenceIndex.initWorkerIndex? indexOpts?
+    let liveWriter? ← referenceIndex?.bindM fun idx => do
+      try
+        pure (some (← ReferenceIndex.LiveWriter.open idx.live idx.workerId doc.mod e.putStrLn))
+      catch err =>
+        -- The live layer is gone only after the watchdog ended its session, for example when a
+        -- worker that already got `exit` starts late.
+        if !SQLite.isErrorCode err SQLite.ResultCode.cantOpen then
+          e.putStrLn s!"cannot open the reference index: {err}"
+        pure none
+    let onSetupFailure : IO Unit := do
+      if let some w := liveWriter? then
+        w.failSetup
+    let processor := Language.Lean.process (setupImports doc opts chanOut onSetupFailure)
     let processor ← Language.mkIncrementalProcessor processor
     let initSnap ← processor doc.mkInputContext
     let _ ← ServerTask.IO.asTask do
@@ -481,6 +506,8 @@ section Initialization
       maxDocVersionRef
       freshRequestIdRef
       cmdlineOpts := opts
+      referenceIndex?
+      liveWriter?
     }
     let diagnosticsMutex ← Std.Mutex.new { stickyDiagsRef }
     let doc : EditableDocumentCore := {
@@ -513,10 +540,6 @@ section Initialization
           | some (.notification "$/lean/fileProgress" (some params)) =>
             let params : LeanFileProgressParams ← fromJson? (toJson params) |>.toOption
             params.textDocument.version?
-          | some (.notification "$/lean/ileanInfoUpdate" (some params))
-          | some (.notification "$/lean/ileanInfoFinal" (some params)) =>
-            let params : LeanIleanInfoParams ← fromJson? (toJson params) |>.toOption
-            some params.version
           | _ => none
         if let some version := version? then
           if version < (← maxDocVersion.get) then
@@ -595,6 +618,7 @@ section NotificationHandling
       hLog := ctx.hLog
       initParams := ctx.initParams
       serverRequestEmitter := sendUntypedServerRequest ctx
+      referenceIndex? := ctx.referenceIndex?
     }
     RequestM.runInIO (handleOnDidChange p) rc
     if ¬ changes.isEmpty then
@@ -764,8 +788,7 @@ section MessageHandling
         s ≤ diagStartLine ∧ diagStartLine < e ∨
         diagStartLine ≤ s ∧ s < diagEndLine
 
-  def handlePreRequestSpecialCases? (st : WorkerState)
-      (id : RequestID) (method : String) (params : Json)
+  def handlePreRequestSpecialCases? (st : WorkerState) (method : String) (params : Json)
       : RequestM (Option (RequestTask SerializedLspResponse)) := do
     match method with
     | "$/lean/rpc/call" =>
@@ -793,7 +816,7 @@ section MessageHandling
           if unknownIdentifierRanges.isEmpty then
             let p := toJson params
             return { response? := p, serialized := p.compress, isComplete := true }
-          let action? ← handleResolveImportAllUnknownIdentifiersCodeAction? id params unknownIdentifierRanges
+          let action? ← handleResolveImportAllUnknownIdentifiersCodeAction? params unknownIdentifierRanges
           let action := action?.getD params
           let action := toJson action
           return { response? := action, serialized := action.compress, isComplete := true }
@@ -801,7 +824,7 @@ section MessageHandling
     | _ =>
       return none
 
-  def handlePostRequestSpecialCases (id : RequestID) (method : String) (params : Json)
+  def handlePostRequestSpecialCases (method : String) (params : Json)
       (task : RequestTask SerializedLspResponse) : RequestM (RequestTask SerializedLspResponse) := do
     let doc ← RequestM.readDoc
     match method with
@@ -838,7 +861,7 @@ section MessageHandling
           -- we only do it when the user has stopped typing for a second.
           IO.sleep 1000
           RequestM.checkCancelled
-          let unknownIdentifierCodeActions ← handleUnknownIdentifierCodeAction id params requestedRange kind
+          let unknownIdentifierCodeActions ← handleUnknownIdentifierCodeAction params requestedRange kind
           let response := toJson <| codeActions ++ unknownIdentifierCodeActions
           return { r with response? := response, serialized := response.compress }
     | _ =>
@@ -903,12 +926,13 @@ section MessageHandling
       hLog := ctx.hLog
       initParams := ctx.initParams
       serverRequestEmitter := sendUntypedServerRequest ctx
+      referenceIndex? := ctx.referenceIndex?
     }
     let requestTask? ← EIO.toIO' <| RequestM.run (rc := rc) do
-      if let some response ← handlePreRequestSpecialCases? st id method params then
+      if let some response ← handlePreRequestSpecialCases? st method params then
         return response
       let task ← handleLspRequest method params
-      let task ← handlePostRequestSpecialCases id method params task
+      let task ← handlePostRequestSpecialCases method params task
       return task
     let requestTask ← emitRequestResponse requestTask? cancelTk id method
     queueRequest id { cancelTk, requestTask }

@@ -16,6 +16,7 @@ public import Lean.Server.FileWorker.Utils
 
 
 public import Std.Sync.Mutex
+public import Lean.Server.ReferenceIndex.Worker
 
 public section
 
@@ -86,6 +87,8 @@ structure RequestContext where
   initParams           : Lsp.InitializeParams
   cancelTk             : RequestCancellationToken
   serverRequestEmitter : ServerRequestEmitter
+  /-- The reference index of this file worker, if the watchdog has one. -/
+  referenceIndex?      : Option ReferenceIndex.WorkerIndex
 
 abbrev RequestTask α := ServerTask (Except RequestError α)
 abbrev RequestT m := ReaderT RequestContext <| ExceptT RequestError m

@@ -13,6 +13,7 @@ public import Lean.Server.FileWorker.SemanticHighlighting
 public import Lean.Server.FileWorker.SignatureHelp
 public import Lean.Server.Completion
 public import Lean.Server.References
+public import Lean.Server.ReferenceIndex.Worker
 public import Lean.Server.Completion.CompletionItemCompression
 
 public import Lean.Widget.Diff
@@ -117,31 +118,81 @@ def handleHover (p : HoverParams)
 
       return none
 
-open Elab GoToKind in
--- The `LeanLocationLink`s in this request get converted to `LocationLink` by the Watchdog process.
--- In doing so, it updates the position information in the location link using the .ilean data
--- it has available (which includes .ilean update notifications, i.e. position information
--- for the unsaved & unbuilt state of open files).
-def handleDefinition (kind : GoToKind) (p : TextDocumentPositionParams)
-    : RequestM (RequestTask (Array LeanLocationLink)) := do
-  let doc ← readDoc
-  let text := doc.meta.text
-  let hoverPos := text.lspPosToUtf8Pos p.position
+/--
+Replaces the target of a location link to a declaration with the position of its definition in the
+reference index. The index has the current position also for files that are open and edited, while
+the declaration ranges of `.olean` files are as of their last build.
+-/
+private def bendLocationLink (idx? : Option ReferenceIndex.WorkerIndex) (ll : LeanLocationLink)
+    : CancellableM LocationLink := do
+  let (some idx, some ident) := (idx?, ll.ident?)
+    | return ll.toLocationLink
+  let some d ← idx.findDefinition? ident.module ident.decl
+    | return ll.toLocationLink
+  let some uri ← documentUriFromModule? d.module
+    | return ll.toLocationLink
+  return { ll.toLocationLink with targetUri := uri, targetRange := d.range, targetSelectionRange := d.range }
 
-  withWaitFindSnap doc (fun s => s.endPos >= hoverPos)
-    (notFoundX := pure #[]) fun snap => do
-      let filter ctx info _ results := do
-        let .ofTermInfo ti := info
-          | return results
-        ctx.runMetaM info.lctx do
-          results.filterM fun (_, r) => do
-            let .ofTermInfo childTi := r.info
-              | return true
-            return ! (← isInstanceProjectionInfoFor kind ti childTi)
-      let some info ← snap.infoTree.hoverableInfoAtM? (m := IO) hoverPos
-          (includeStop := true) (filter := filter)
-        | return #[]
-      locationLinksOfInfo doc.meta kind info snap.infoTree
+/--
+The result of a request for definitions: location links, or locations from the reference index.
+-/
+inductive DefinitionResult where
+  | links (lls : Array LocationLink)
+  | locations (ls : Array Location)
+
+instance : ToJson DefinitionResult where
+  toJson
+    | .links lls => toJson lls
+    | .locations ls => toJson ls
+
+/--
+The definitions of the identifiers at `pos` in the reference index, for positions where the info
+trees only give fallback location links.
+-/
+private def definitionsAt
+    (idx? : Option ReferenceIndex.WorkerIndex) (module : Name) (pos : Lsp.Position)
+    : CancellableM (Array Location) := do
+  let some idx := idx?
+    | return #[]
+  idx.withSession fun s => do
+    (← s.findAt module pos (includeStop := true)).filterMapM fun { ident, .. } => do
+      let some d ← s.definitionOf? ident
+        | return none
+      let some uri ← documentUriFromModule? d.module
+        | return none
+      return some { uri, range := d.range : Location }
+
+open Elab GoToKind in
+def handleDefinition (kind : GoToKind) (p : TextDocumentPositionParams)
+    : RequestM (RequestTask DefinitionResult) := do
+  let doc ← readDoc
+  let idx? := (← read).referenceIndex?
+  let t ← findLocationLinks doc
+  RequestM.mapRequestTaskCostly t fun lls => do
+    if lls.all (·.isDefault) then
+      let definitions ← definitionsAt idx? doc.meta.mod p.position
+      if !definitions.isEmpty then
+        return .locations definitions
+    return .links (← lls.mapM fun ll => do return (← bendLocationLink idx? ll))
+where
+  findLocationLinks (doc : EditableDocument) : RequestM (RequestTask (Array LeanLocationLink)) := do
+    let text := doc.meta.text
+    let hoverPos := text.lspPosToUtf8Pos p.position
+
+    withWaitFindSnap doc (fun s => s.endPos >= hoverPos)
+      (notFoundX := pure #[]) fun snap => do
+        let filter ctx info _ results := do
+          let .ofTermInfo ti := info
+            | return results
+          ctx.runMetaM info.lctx do
+            results.filterM fun (_, r) => do
+              let .ofTermInfo childTi := r.info
+                | return true
+              return ! (← isInstanceProjectionInfoFor kind ti childTi)
+        let some info ← snap.infoTree.hoverableInfoAtM? (m := IO) hoverPos
+            (includeStop := true) (filter := filter)
+          | return #[]
+        locationLinksOfInfo doc.meta kind info snap.infoTree
 
 open Language in
 def findGoalsAt? (doc : EditableDocument) (hoverPos : String.Pos.Raw) : ServerTask (Option (List Elab.GoalsAtResult)) :=
@@ -588,17 +639,17 @@ builtin_initialize
   registerLspRequestHandler
     "textDocument/declaration"
     TextDocumentPositionParams
-    (Array LeanLocationLink)
+    DefinitionResult
     (handleDefinition GoToKind.declaration)
   registerLspRequestHandler
     "textDocument/definition"
     TextDocumentPositionParams
-    (Array LeanLocationLink)
+    DefinitionResult
     (handleDefinition GoToKind.definition)
   registerLspRequestHandler
     "textDocument/typeDefinition"
     TextDocumentPositionParams
-    (Array LeanLocationLink)
+    DefinitionResult
     (handleDefinition GoToKind.type)
   registerLspRequestHandler
     "textDocument/documentHighlight"

@@ -61,6 +61,14 @@ structure LogConfig where
   disallowedMethods? : Option (Std.HashSet String)
   deriving FromJson, ToJson
 
+/-- The reference index of a file worker, which the watchdog passes to it. -/
+structure WorkerIndexOptions where
+  /-- The live layer of the watchdog session. -/
+  livePath : System.FilePath
+  /-- The ID of the file worker, which marks its rows in the live layer. -/
+  workerId : Nat
+  deriving ToJson, FromJson
+
 /-- Lean-specific initialization options. -/
 structure InitializationOptions where
   /-- Whether the client supports interactive widgets. When true, in order to improve performance
@@ -68,6 +76,8 @@ structure InitializationOptions where
   LSP messages. Defaults to false. -/
   hasWidgets? : Option Bool
   logCfg? : Option LogConfig
+  /-- Only in the `initialize` request of the watchdog to a file worker. Clients do not send it. -/
+  referenceIndex? : Option WorkerIndexOptions := none
   deriving ToJson, FromJson
 
 structure InitializeParams where
