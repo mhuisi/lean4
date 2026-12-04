@@ -18,3 +18,4 @@ public import Lean.Server.ReferenceIndex.Maintainer
 public import Lean.Server.ReferenceIndex.Fence
 public import Lean.Server.ReferenceIndex.Live
 public import Lean.Server.ReferenceIndex.Worker
+public import Lean.Server.ReferenceIndex.BaseFile
