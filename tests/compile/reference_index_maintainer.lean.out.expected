@@ -1,0 +1,24 @@
+progress: #[0/3, 2/3, 3/3, done]
+delta: #[A:(some 1), C:(some 3), S:(some 1)]
+A: (some 1)
+B: (some 2)
+C: (some 3)
+D: (some 40)
+S: (some 1)
+after changes: #[A:(some 1), B:(some 20), C:(some 31), S:(some 1)]
+C equals the base: #[A:(some 1), B:(some 20), S:(some 1)]
+after deletes: #[A:(some 1), B:(some 20), S:(some 1)]
+after the full scan: #[B:none, S:(some 1)]
+A: none
+B: none
+C: (some 30)
+after the new base: #[B:none, C:(some 30), S:(some 1)]
+B: none
+C: (some 30)
+D: (some 400)
+same stat: hash checked false
+replaced artifact: hash checked true
+duplicate directories: (some 1) directories, (some 2) artifacts, 3 layers
+after a new base in L1: #[B:none, C:(some 30)]
+S: (some 1), in the second session: (some 1)
+sessions ok

@@ -1,0 +1,7 @@
+first scan: (#[A, B, S], #[])
+second scan: (#[], #[])
+after a change: (#[A], #[])
+after a remove: (#[S], #[(S, false)])
+without d2: (#[S], #[])
+d2 gone: (#[], #[(B, false), (S, true)])
+artifacts ok

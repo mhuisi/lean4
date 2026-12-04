@@ -280,6 +280,27 @@ public def sweep (w : Writer) (kind : LayerKind) : IO Unit := do
 
 end Store.Writer
 
+/-- The lookup of the content hashes of modules in a layer. Not for concurrent use. -/
+public structure Store.Hashes where
+  select : Statement
+
+/-- Prepares the lookup of content hashes in the layer of `db`. -/
+public def Store.Hashes.new (db : Connection) : IO Store.Hashes := do
+  return {
+    select :=
+      ← prepareReadOnly db
+        "SELECT m.content_hash FROM name n JOIN module m ON m.name_id = n.id \
+          WHERE n.value = ?"
+  }
+
+/--
+The content hash of `module`: `none` if the layer does not hold the module, `some none` for a
+`module` row without data.
+-/
+public def Store.Hashes.hash? (h : Store.Hashes) (module : Name) : IO (Option (Option UInt64)) :=
+  h.select.firstRow? #[.text module.toString] fun s => do
+    return (← s.columnInt64? 0).map (·.toUInt64)
+
 /--
 The statements for reads from a layer, each checked not to write: the reader also opens the delta
 and the live layer for writing. Not for concurrent use: it holds prepared statements.
