@@ -298,6 +298,10 @@ public structure Store.Reader where
   selectImportsOf : Statement
   selectImportedBy : Statement
   selectModules : Statement
+  selectSymbolCandidates : Statement
+  selectDefinitionRange : Statement
+  selectDefinitionsNamed : Statement
+  selectLiveDefinitions : Statement
 
 namespace Store.Reader
 
@@ -349,6 +353,22 @@ public def new (db : Connection) : IO Reader := do
       ← p "SELECT mi.module_id, mi.is_private, mi.is_all, mi.meta_kind \
         FROM module_import mi WHERE mi.imported_name_id = (SELECT id FROM name WHERE value = ?)"
     selectModules := ← p "SELECT n.value FROM module m JOIN name n ON n.id = m.name_id"
+    selectSymbolCandidates :=
+      ← p "SELECT t.rowid, s.module_id, s.ident_id, s.is_private, n.value \
+        FROM symbol_trigram t JOIN symbol s ON s.trigram_rowid = t.rowid \
+        JOIN ident i ON i.id = s.ident_id JOIN name n ON n.id = i.name_id \
+        WHERE symbol_trigram MATCH ? ORDER BY t.rowid"
+    selectDefinitionRange :=
+      ← p "SELECT start_line, start_char, end_line, end_char FROM ref \
+        WHERE ident_id = ? AND is_def = 1 AND module_id = ? LIMIT 1"
+    selectDefinitionsNamed :=
+      ← p "SELECT r.module_id, r.start_line, r.start_char, r.end_line, r.end_char \
+        FROM name n JOIN ident i ON i.name_id = n.id AND i.local_number IS NULL \
+        JOIN ref r ON r.ident_id = i.id AND r.is_def = 1 WHERE n.value = ?"
+    selectLiveDefinitions :=
+      ← p "SELECT r.module_id, n.value, r.start_line, r.start_char, r.end_line, \
+        r.end_char FROM ref r JOIN ident i ON i.id = r.ident_id JOIN name n ON n.id = i.name_id \
+        WHERE r.is_def = 1"
   }
 
 /--
@@ -494,6 +514,72 @@ public def importedBy (r : Reader) (module : Name) : IO (Array ImporterRow) :=
   collectRows r.selectImportedBy #[.text module.toString] fun s => do
     let (moduleId, isPrivate, isAll, kind) ← s.row (Int64 × Bool × Bool × Nat)
     return { moduleId, isPrivate, isAll, metaKind := metaKindOf kind }
+
+/-- A definition of a constant: the id of its module and its range. -/
+public structure DefinitionRow where
+  moduleId : Int64
+  range : Lsp.Range
+
+/-- The definitions of constants with the full name `name`. -/
+public def definitionsNamed (r : Reader) (name : String) : IO (Array DefinitionRow) :=
+  collectRows r.selectDefinitionsNamed #[.text name] fun s => do
+    let (moduleId, range) ← s.row (Int64 × Lsp.Range)
+    return { moduleId, range }
+
+/-- A definition of a constant with its full name. -/
+public structure NamedDefinitionRow where
+  moduleId : Int64
+  name : String
+  range : Lsp.Range
+
+/-- All definitions of the layer. -/
+public def liveDefinitions (r : Reader) : IO (Array NamedDefinitionRow) :=
+  collectRows r.selectLiveDefinitions #[] fun s => do
+    let (moduleId, name, range) ← s.row (Int64 × String × Lsp.Range)
+    return { moduleId, name, range }
+
+/-- A candidate of the symbol search: a row of `symbol` with the full name of its constant. -/
+public structure SymbolCandidate where
+  moduleId : Int64
+  identId : Int64
+  isPrivate : Bool
+  name : String
+
+/-- The symbol candidates of a query (`Reader.symbolCandidates`), for `for … in`. -/
+public structure SymbolCandidates where
+  reader : Reader
+  fts : String
+
+/-- The symbols whose user-facing names match the FTS5 query `fts`, shortest names first. -/
+public def symbolCandidates (r : Reader) (fts : String) : SymbolCandidates := { reader := r, fts }
+
+/-- Steps through the rows, as `RefsOfIdent.loop` does. -/
+partial def SymbolCandidates.loop
+    {Acc : Type} (st : Statement) (f : SymbolCandidate → Acc → IO (ForInStep Acc)) (acc : Acc)
+    : IO Acc := do
+  if !(← st.step) then
+    return acc
+  let (_, moduleId, identId, isPrivate, name) ← st.row (Int64 × Int64 × Int64 × Bool × String)
+  match ← f { moduleId, identId, isPrivate, name } acc with
+  | .done acc => return acc
+  | .yield acc => SymbolCandidates.loop st f acc
+
+/-- Steps through the rows. The statement is reset also when the loop stops early. -/
+public def SymbolCandidates.forIn
+    {Acc : Type}
+    (cands : SymbolCandidates) (init : Acc) (f : SymbolCandidate → Acc → IO (ForInStep Acc))
+    : IO Acc := do
+  let st := cands.reader.selectSymbolCandidates
+  st.reset
+  st.bindText 1 cands.fts
+  try SymbolCandidates.loop st f init finally st.reset
+
+public instance : ForIn IO SymbolCandidates SymbolCandidate where
+  forIn cands init f := SymbolCandidates.forIn cands init f
+
+/-- The range of the definition of the ident `identId` in the module `moduleId`. -/
+public def definitionRange? (r : Reader) (identId moduleId : Int64) : IO (Option Lsp.Range) :=
+  r.selectDefinitionRange.firstRow? #[.int identId, .int moduleId] (·.row Lsp.Range)
 
 end Store.Reader
 

@@ -1,0 +1,16 @@
+sum_comm: #[sum, comm] none
+sumComm: #[sum, comm] none
+HTTPServer: #[http, server] none
+Fin.sum: #[fin, sum] none
+lt_of_le: #[lt, of, le] some "lt_of_le"
+isLt: #[is, lt] some "islt"
+α_β.γδ: #[α, β, γδ] some "α_β.γδ"
+x': #[x] none
+comm: #[C:c_comm, C:cc_comm, B:zz_comm, D:live_comm, A:_private.A.0.secret_comm, A:Nat.add_comm, A:Nat.mul_comm, A:List.sum_comm, B:Finset.sum_comm']
+comm, k = 3: #[C:c_comm, C:cc_comm, B:zz_comm]
+comm, public: #[C:c_comm, C:cc_comm, B:zz_comm, D:live_comm, A:Nat.add_comm, A:Nat.mul_comm, A:List.sum_comm, B:Finset.sum_comm']
+id: #[A:id, A:ID]
+Or: #[]
+exact: #[B:zz_comm, A:Nat.add_comm]
+B moved: #[B:Finset.sum_comm']
+property ok
