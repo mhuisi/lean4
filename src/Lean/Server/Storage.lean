@@ -12,3 +12,4 @@ public import Lean.Server.Storage.Pool
 public import Lean.Server.Storage.InternTable
 public import Lean.Server.Storage.LayeredStore
 public import Lean.Server.Storage.WorkLoop
+public import Lean.Server.Storage.WorkspaceState
