@@ -8,6 +8,7 @@ module
 
 prelude
 public import Lean.Server.ReferenceIndex.Schema
+public import Lean.Server.ReferenceIndex.Fence
 public import Lean.Server.Storage.InternTable
 public import Lean.Data.Lsp.Internal
 public import Lean.Data.Lsp.Extra
@@ -269,6 +270,7 @@ public def nameColumns (kind : LayerKind) : Array IdColumn :=
     { table := "decl", column := "name_id" },
     { table := "module_import", column := "imported_name_id" }
   ] ++ (if kind == .delta then #[{ table := "artifact", column := "module_name_id" }] else #[])
+    ++ (if kind == .live then #[{ table := "worker_final", column := "module_name_id" }] else #[])
 
 /--
 Deletes the entries of `ident` that no reference uses, and then the entries of `name` that no row
@@ -279,6 +281,90 @@ public def sweep (w : Writer) (kind : LayerKind) : IO Unit := do
   w.names.sweep (nameColumns kind)
 
 end Store.Writer
+
+/-- The statements for the writes of a file worker to the live layer. Not for concurrent use. -/
+public structure Store.Live where
+  db : Connection
+  selectOwner : Statement
+  updateOwner : Statement
+  updateFinal : Statement
+  selectFinal : Statement
+  upsertFinalRecord : Statement
+  updateLineSpan : Statement
+
+namespace Store.Live
+
+/-- Prepares the statements for the writes to the live layer of `db`. -/
+public def new (db : Connection) : IO Live := do
+  let p (sql : String) := db.prepare sql (persistent := true)
+  return {
+    db
+    selectOwner :=
+      ← p "SELECT m.id, m.worker_id, m.doc_version FROM name n \
+        JOIN module m ON m.name_id = n.id WHERE n.value = ?"
+    updateOwner :=
+      ← p "UPDATE module SET worker_id = ?, doc_version = ?, is_final = 0, \
+        max_line_span = 0 WHERE id = ?"
+    updateFinal := ← p "UPDATE module SET is_final = 1, max_line_span = ? WHERE id = ?"
+    selectFinal :=
+      ← p "SELECT f.worker_id, f.version FROM name n JOIN worker_final f \
+        ON f.module_name_id = n.id WHERE n.value = ?"
+    upsertFinalRecord := ← p "INSERT OR REPLACE INTO worker_final VALUES (?, ?, ?)"
+    updateLineSpan := ← p "UPDATE module SET max_line_span = max(max_line_span, ?) WHERE id = ?"
+  }
+
+/-- The `module` row of a module in the live layer: its id and the writer that owns its rows. -/
+public structure ModuleOwner where
+  moduleId : Int64
+  writer : Fence.Writer
+
+/-- The `module` row of `module`. -/
+public def owner? (l : Live) (module : Name) : IO (Option ModuleOwner) := do
+  let row? ← l.selectOwner.firstRow? #[.text module.toString] (·.row (Int64 × Nat × Nat))
+  return row?.map fun (moduleId, worker, version) => { moduleId, writer := { worker, version } }
+
+/-- Makes `w` the owner of the rows of the module `moduleId`, which are not final yet. -/
+public def setOwner (l : Live) (moduleId : Int64) (w : Fence.Writer) : IO Unit :=
+  l.updateOwner.run #[Value.ofNat w.worker, Value.ofNat w.version, .int moduleId]
+
+/-- Marks the rows of the module `moduleId` as final, with their largest line span. -/
+public def markFinal (l : Live) (moduleId : Int64) (maxLineSpan : Nat) : IO Unit :=
+  l.updateFinal.run #[Value.ofNat maxLineSpan, .int moduleId]
+
+/-- The writer of the final record of `module`. -/
+public def finalRecord? (l : Live) (module : Name) : IO (Option Fence.Writer) := do
+  let row? ← l.selectFinal.firstRow? #[.text module.toString] (·.row (Nat × Nat))
+  return row?.map fun (worker, version) => { worker, version }
+
+/-- Sets the final record of the module named `moduleNameId` to `w`. -/
+public def setFinalRecord (l : Live) (moduleNameId : Int64) (w : Fence.Writer) : IO Unit :=
+  l.upsertFinalRecord.run #[.int moduleNameId, Value.ofNat w.worker, Value.ofNat w.version]
+
+/-- Raises the largest line span of the module `moduleId` to at least `span`. -/
+public def extendSpan (l : Live) (moduleId : Int64) (span : Nat) : IO Unit :=
+  l.updateLineSpan.run #[Value.ofNat span, .int moduleId]
+
+/-- The modules whose rows the worker `worker` owns. -/
+public def modulesOf (db : Connection) (worker : Nat) : IO (Array Name) := do
+  let st ←
+    db.prepare "SELECT n.value FROM module m JOIN name n ON n.id = m.name_id WHERE m.worker_id = ?"
+  collectRows st #[.int (Int64.ofNat worker)] fun s => return (← s.columnText 0).toName
+
+/-- Deletes the final records of the worker `worker`. -/
+public def deleteFinalRecords (db : Connection) (worker : Nat) : IO Unit :=
+  db.run "DELETE FROM worker_final WHERE worker_id = ?" #[Value.ofNat worker]
+
+/-- The last version of `module` that the worker `worker` finalized. -/
+public def finalizedVersion? (db : Connection) (module : Name) (worker : Nat)
+    : IO (Option Nat) := do
+  let r? ←
+    db.queryInt64?
+      "SELECT f.version FROM name n JOIN worker_final f \
+        ON f.module_name_id = n.id WHERE n.value = ? AND f.worker_id = ?"
+      #[.text module.toString, Value.ofNat worker]
+  return r?.map (·.toNatClampNeg)
+
+end Store.Live
 
 /-- The lookup of the content hashes of modules in a layer. Not for concurrent use. -/
 public structure Store.Hashes where
