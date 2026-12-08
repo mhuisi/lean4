@@ -1,23 +1,131 @@
 {
  "version": 1,
  "reference": {
-  "commit": "0f708979a3c571aae0c647bf70232f6b53e2de03",
-  "date": "2026-11-23",
-  "title": "chore: update stage0",
-  "reviewed": "2026-11-24"
+  "commit": "c424912319b52b861827f510a0299e9071272ebe",
+  "title": "fix: smart unfolding gets stuck on a `match` in a discarded branch (#17039)",
+  "date": "2026-12-08",
+  "reviewed": "2026-12-08"
  },
  "target": {
-  "commit": "0f708979a3c571aae0c647bf70232f6b53e2de03",
-  "date": "2026-11-23",
-  "title": "chore: update stage0",
-  "refreshed": "2026-11-24",
+  "commit": "c424912319b52b861827f510a0299e9071272ebe",
+  "title": "fix: smart unfolding gets stuck on a `match` in a discarded branch (#17039)",
+  "date": "2026-12-08",
+  "reviewed": "2026-12-08",
+  "refreshed": "2026-12-08",
   "commitCount": 0,
   "local": []
  },
  "items": {},
  "commits": {},
  "missingNotes": {},
- "log": [],
+ "log": [
+  {
+   "date": "2026-12-08",
+   "from": {
+    "commit": "0f708979a3c571aae0c647bf70232f6b53e2de03",
+    "title": "chore: update stage0",
+    "date": "2026-11-23"
+   },
+   "to": {
+    "commit": "c424912319b52b861827f510a0299e9071272ebe",
+    "title": "fix: smart unfolding gets stuck on a `match` in a discarded branch (#17039)",
+    "date": "2026-12-08"
+   },
+   "commitCount": 113,
+   "counts": {
+    "ok": 17
+   },
+   "local": [],
+   "notes": [
+    {
+     "id": "syntax-added:Std.Internal.Sat.AIG.«term⟦_,_,_⟧»",
+     "status": "ok",
+     "note": "#16724 moved Std.Sat to Std.Internal.Sat; the formatters moved with the syntax and only the kind names changed"
+    },
+    {
+     "id": "syntax-added:Std.Internal.Sat.AIG.«term⟦_,_⟧»",
+     "status": "ok",
+     "note": "#16724 moved Std.Sat to Std.Internal.Sat; the formatters moved with the syntax and only the kind names changed"
+    },
+    {
+     "id": "syntax-added:_private.Std.Tactic.BVDecide.EPR.BitVec.0.Std.Tactic.BVDecide.EPR.BitVec.commandDeclare_bv_fun_",
+     "status": "ok",
+     "note": "#16986: local macro, private kind cannot have a formatter"
+    },
+    {
+     "id": "syntax-added:_private.Std.Tactic.BVDecide.EPR.BitVec.0.Std.Tactic.BVDecide.EPR.BitVec.commandDeclare_bv_funs_",
+     "status": "ok",
+     "note": "#16986: local macro, private kind cannot have a formatter"
+    },
+    {
+     "id": "syntax-removed:Std.Sat.AIG.«term⟦_,_,_⟧»",
+     "status": "ok",
+     "note": "#16724 moved Std.Sat to Std.Internal.Sat; the formatters moved with the syntax and only the kind names changed"
+    },
+    {
+     "id": "syntax-removed:Std.Sat.AIG.«term⟦_,_⟧»",
+     "status": "ok",
+     "note": "#16724 moved Std.Sat to Std.Internal.Sat; the formatters moved with the syntax and only the kind names changed"
+    },
+    {
+     "id": "fmt-changed:Lean.Fmt.fmtGuardMsgsCmd",
+     "status": "ok",
+     "note": "source unchanged; the defaults of fmtDocCommentWith changed in #16732"
+    },
+    {
+     "id": "fmt-changed:Lean.Fmt.fmtClassAbbrev",
+     "status": "ok",
+     "note": "source unchanged; #16718 moved Syntax.TSepArray.ofElemsAndSeps into core"
+    },
+    {
+     "id": "fmt-changed:Lean.Fmt.fmtUnifHint",
+     "status": "ok",
+     "note": "source unchanged; #16718 moved Syntax.TSepArray.ofElemsAndSeps into core"
+    },
+    {
+     "id": "fmt-changed:Lean.Fmt.fmtModuleDoc",
+     "status": "ok",
+     "note": "own PR #16732 (doc comments free, module docs formatted like doc comments)"
+    },
+    {
+     "id": "fmt-changed:Lean.Fmt.fmtDocComment",
+     "status": "ok",
+     "note": "own PR #16732 (doc comments free, module docs formatted like doc comments)"
+    },
+    {
+     "id": "fmt-changed:Lean.Fmt.fmtAIGDenote",
+     "status": "ok",
+     "note": "#16724 moved Std.Sat to Std.Internal.Sat; the formatters moved with the syntax and only the kind names changed"
+    },
+    {
+     "id": "fmt-changed:Lean.Fmt.fmtAIGDenoteEntrypoint",
+     "status": "ok",
+     "note": "#16724 moved Std.Sat to Std.Internal.Sat; the formatters moved with the syntax and only the kind names changed"
+    },
+    {
+     "id": "commit:4949ea9ed78e",
+     "status": "ok",
+     "note": "#16715 renamed ShareCommon.shareCommon' to shareCommon; same function"
+    },
+    {
+     "id": "commit:5e85b4764802",
+     "status": "ok",
+     "note": "#16724 moved Std.Sat to Std.Internal.Sat; the formatters moved with the syntax and only the kind names changed"
+    },
+    {
+     "id": "commit:b8d19876fd6a",
+     "status": "ok",
+     "note": "own PR #16732 (doc comments free, module docs formatted like doc comments)"
+    },
+    {
+     "id": "commit:ca9edcd48ae3",
+     "status": "ok",
+     "note": "own PR #16718 (formatter utilities moved into core)"
+    }
+   ],
+   "summary": "113 commits: Std.Sat moved to Std.Internal.Sat (#16724), two local EPR macros, own formatter PRs; no fixes needed; lint of 296 changed files clean"
+  }
+ ],
  "missing": {
   "Lake.DSL.buildDeclSig": {
    "module": "Lake.DSL.Syntax",
@@ -1015,8 +1123,8 @@
   "Lean.Parser.Command.openHiding": {
    "module": "Lean.Parser.Command",
    "lines": [
-    811,
-    812
+    813,
+    814
    ],
    "owner": "Lean.Parser.Command.openHiding",
    "categories": [],
@@ -1027,8 +1135,8 @@
   "Lean.Parser.Command.openOnly": {
    "module": "Lean.Parser.Command",
    "lines": [
-    817,
-    818
+    819,
+    820
    ],
    "owner": "Lean.Parser.Command.openOnly",
    "categories": [],
@@ -1039,8 +1147,8 @@
   "Lean.Parser.Command.openRenaming": {
    "module": "Lean.Parser.Command",
    "lines": [
-    815,
-    816
+    817,
+    818
    ],
    "owner": "Lean.Parser.Command.openRenaming",
    "categories": [],
@@ -1051,8 +1159,8 @@
   "Lean.Parser.Command.openScoped": {
    "module": "Lean.Parser.Command",
    "lines": [
-    821,
-    822
+    823,
+    824
    ],
    "owner": "Lean.Parser.Command.openScoped",
    "categories": [],
@@ -1063,8 +1171,8 @@
   "Lean.Parser.Command.openSimple": {
    "module": "Lean.Parser.Command",
    "lines": [
-    819,
-    820
+    821,
+    822
    ],
    "owner": "Lean.Parser.Command.openSimple",
    "categories": [],
@@ -1169,8 +1277,8 @@
   "Lean.Parser.Tactic.SolveByElim.args": {
    "module": "Init.Tactics",
    "lines": [
-    1716,
-    1717
+    1744,
+    1745
    ],
    "owner": "Lean.Parser.Tactic.SolveByElim.args",
    "categories": [],
@@ -1183,8 +1291,8 @@
   "Lean.Parser.Tactic.SolveByElim.using_": {
    "module": "Init.Tactics",
    "lines": [
-    1718,
-    1719
+    1746,
+    1747
    ],
    "owner": "Lean.Parser.Tactic.SolveByElim.using_",
    "categories": [],
@@ -1197,8 +1305,8 @@
   "Lean.Parser.Tactic.dsimpArgs": {
    "module": "Init.Tactics",
    "lines": [
-    763,
-    764
+    767,
+    768
    ],
    "owner": "Lean.Parser.Tactic.dsimpArgs",
    "categories": [],
@@ -1211,8 +1319,8 @@
   "Lean.Parser.Tactic.dsimpTraceArgsRest": {
    "module": "Init.Tactics",
    "lines": [
-    794,
-    795
+    798,
+    799
    ],
    "owner": "Lean.Parser.Tactic.dsimpTraceArgsRest",
    "categories": [],
@@ -1251,8 +1359,8 @@
   "Lean.Parser.Tactic.inductionAlt": {
    "module": "Init.Tactics",
    "lines": [
-    1008,
-    1012
+    1021,
+    1025
    ],
    "owner": "Lean.Parser.Tactic.inductionAlt",
    "categories": [],
@@ -1264,8 +1372,8 @@
   "Lean.Parser.Tactic.inductionAlts": {
    "module": "Init.Tactics",
    "lines": [
-    1013,
-    1017
+    1026,
+    1030
    ],
    "owner": "Lean.Parser.Tactic.inductionAlts",
    "categories": [],
@@ -1307,8 +1415,8 @@
   "Lean.Parser.Tactic.locationHyp": {
    "module": "Init.Tactics",
    "lines": [
-    526,
-    530
+    530,
+    534
    ],
    "owner": "Lean.Parser.Tactic.locationHyp",
    "categories": [],
@@ -1431,8 +1539,8 @@
   "Lean.Parser.Tactic.simpAllTraceArgsRest": {
    "module": "Init.Tactics",
    "lines": [
-    785,
-    786
+    789,
+    790
    ],
    "owner": "Lean.Parser.Tactic.simpAllTraceArgsRest",
    "categories": [],
@@ -1445,8 +1553,8 @@
   "Lean.Parser.Tactic.simpArgs": {
    "module": "Init.Tactics",
    "lines": [
-    754,
-    755
+    758,
+    759
    ],
    "owner": "Lean.Parser.Tactic.simpArgs",
    "categories": [],
@@ -1460,8 +1568,8 @@
   "Lean.Parser.Tactic.simpTraceArgsRest": {
    "module": "Init.Tactics",
    "lines": [
-    766,
-    767
+    770,
+    771
    ],
    "owner": "Lean.Parser.Tactic.simpTraceArgsRest",
    "categories": [],
@@ -1474,8 +1582,8 @@
   "Lean.Parser.Tactic.simpaArgsRest": {
    "module": "Init.Tactics",
    "lines": [
-    803,
-    804
+    807,
+    808
    ],
    "owner": "Lean.Parser.Tactic.simpaArgsRest",
    "categories": [],
@@ -1490,8 +1598,8 @@
   "Lean.Parser.Tactic.simpaUsingBangArgsRest": {
    "module": "Init.Tactics",
    "lines": [
-    830,
-    833
+    834,
+    837
    ],
    "owner": "Lean.Parser.Tactic.simpaUsingBangArgsRest",
    "categories": [],
@@ -1506,8 +1614,8 @@
   "Lean.Parser.Tactic.tripleNotationMacro": {
    "module": "Init.Tactics",
    "lines": [
-    2543,
-    2546
+    2572,
+    2575
    ],
    "owner": "Lean.Parser.Tactic.tripleNotationMacro",
    "categories": [
@@ -2046,8 +2154,8 @@
   "Lean.reduceConfig": {
    "module": "Init.Notation",
    "lines": [
-    770,
-    771
+    773,
+    774
    ],
    "owner": "Lean.reduceConfig",
    "categories": [],
@@ -2577,8 +2685,8 @@
   "rawStx.quot": {
    "module": "Init.Notation",
    "lines": [
-    608,
-    612
+    611,
+    615
    ],
    "owner": "Lean.rawStx.quot",
    "categories": [],
@@ -2991,6 +3099,7 @@
    "refs": []
   }
  },
- "privateKinds": 12,
- "kindCount": 1669
+ "privateKinds": 14,
+ "kindCount": 1671,
+ "absorbed": {}
 }

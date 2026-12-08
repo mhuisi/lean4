@@ -6,12 +6,12 @@ This file tracks the changes to parsers and formatters in `master` since the las
 
 | | |
 |---|---|
-| Reference (last review) | `0f708979a3c5` chore: update stage0 (2026-11-23), reviewed 2026-11-24 |
-| Target (last refresh) | `0f708979a3c5` chore: update stage0 (2026-11-23), refreshed 2026-11-24 |
+| Reference (last review) | `c424912319b5` fix: smart unfolding gets stuck on a `match` in a discarded branch (#17039) (2026-12-08), reviewed 2026-12-08 |
+| Target (last refresh) | `c424912319b5` fix: smart unfolding gets stuck on a `match` in a discarded branch (#17039) (2026-12-08), refreshed 2026-12-08 |
 | Commits since the reference | 0 |
 | Local changes in the build | none |
 | Items | none |
-| Syntax without a formatter | 178 kinds, 101 of them not matched by a formatter (and 45 generic kinds, 0 exempt kinds), of 1669 kinds |
+| Syntax without a formatter | 178 kinds, 101 of them not matched by a formatter (and 45 generic kinds, 0 exempt kinds), of 1671 kinds |
 | Lint of changed files | not run for this target |
 
 ## Open items (0)
@@ -28,7 +28,7 @@ None.
 
 ## Syntax without a formatter (178)
 
-These syntax node kinds have no formatter. Where such a node reaches `fmt`, the output keeps its input layout. The list leaves out 12 private kinds (`local` syntax, which cannot have a formatter), 45 generic kinds and 0 exempt kinds.
+These syntax node kinds have no formatter. Where such a node reaches `fmt`, the output keeps its input layout. The list leaves out 14 private kinds (`local` syntax, which cannot have a formatter), 45 generic kinds and 0 exempt kinds.
 
 ### Not matched by a formatter (101)
 
@@ -47,7 +47,7 @@ No formatter code mentions these kinds. They need a formatter of their own.
 - [Init.Grind.Tactics](src/Init/Grind/Tactics.lean) (1):
   - [`Lean.Parser.Tactic.grindNorm`](src/Init/Grind/Tactics.lean#L319) (tactic)
 - [Init.Notation](src/Init/Notation.lean) (1):
-  - [`rawStx.quot`](src/Init/Notation.lean#L608)
+  - [`rawStx.quot`](src/Init/Notation.lean#L611)
 - [Init.RCases](src/Init/RCases.lean) (2):
   - [`rcasesPat.quot`](src/Init/RCases.lean#L65)
   - [`rintroPat.quot`](src/Init/RCases.lean#L90)
@@ -59,7 +59,7 @@ No formatter code mentions these kinds. They need a formatter of their own.
   - [`sym_simp_field.quot`](src/Init/Sym/Simp/SimprocDSL.lean#L128)
   - [`sym_simproc.quot`](src/Init/Sym/Simp/SimprocDSL.lean#L43)
 - [Init.Tactics](src/Init/Tactics.lean) (1):
-  - [`Lean.Parser.Tactic.tripleNotationMacro`](src/Init/Tactics.lean#L2543) (term)
+  - [`Lean.Parser.Tactic.tripleNotationMacro`](src/Init/Tactics.lean#L2572) (term)
 - [Lean.Data.Html.Syntax](src/Lean/Data/Html/Syntax.lean) (11):
   - [`Lean.Html.Syntax.attr`](src/Lean/Data/Html/Syntax.lean#L407)
   - [`Lean.Html.Syntax.attrName`](src/Lean/Data/Html/Syntax.lean#L359)
@@ -160,25 +160,25 @@ No formatter code mentions these kinds. They need a formatter of their own.
 The code of another formatter mentions these kinds, usually in an antiquotation pattern of the parent syntax. Such a formatter handles the node without `fmt`. A node in another place keeps its input layout.
 
 - [Init.Notation](src/Init/Notation.lean) (1):
-  - [`Lean.reduceConfig`](src/Init/Notation.lean#L770), in `Lean.Fmt.fmtReduceCmd`, `Lean.Fmt.fmtReduceConfig`
+  - [`Lean.reduceConfig`](src/Init/Notation.lean#L773), in `Lean.Fmt.fmtReduceCmd`, `Lean.Fmt.fmtReduceConfig`
 - [Init.NotationExtra](src/Init/NotationExtra.lean) (3):
   - [`Lean.calcSteps`](src/Init/NotationExtra.lean#L102), in `Lean.Fmt.fmtCalc`, `Lean.Fmt.fmtCalcTactic`, `Lean.Fmt.fmtCalcTerm` +1
   - [`Lean.explicitBinders`](src/Init/NotationExtra.lean#L23), in `Lean.Fmt.explicitBindersToGroup`, `Lean.Fmt.fmtExists`, `Lean.Fmt.fmtExistsKeyword` +4
   - [`Lean.unifConstraintElem`](src/Init/NotationExtra.lean#L67), in `Lean.Fmt.fmtUnifHint`
 - [Init.Tactics](src/Init/Tactics.lean) (13):
-  - [`Lean.Parser.Tactic.SolveByElim.args`](src/Init/Tactics.lean#L1716), in `Lean.Fmt.fmtApplyAssumption`, `Lean.Fmt.fmtApplyRules`, `Lean.Fmt.fmtSolveByElim`
-  - [`Lean.Parser.Tactic.SolveByElim.using_`](src/Init/Tactics.lean#L1718), in `Lean.Fmt.fmtApplyAssumption`, `Lean.Fmt.fmtApplyRules`, `Lean.Fmt.fmtSolveByElim`
-  - [`Lean.Parser.Tactic.dsimpArgs`](src/Init/Tactics.lean#L763), in `Lean.Fmt.fmtConvDSimpTrace`, `Lean.Fmt.fmtWithDSimpTraceArgsRest`, `Lean.Fmt.fmtWithSimpAllTraceArgsRest`
-  - [`Lean.Parser.Tactic.dsimpTraceArgsRest`](src/Init/Tactics.lean#L794), in `Lean.Fmt.fmtDSimpTrace`, `Lean.Fmt.fmtDSimpTraceBang`, `Lean.Fmt.fmtWithDSimpTraceArgsRest`
-  - [`Lean.Parser.Tactic.inductionAlt`](src/Init/Tactics.lean#L1008), in `Lean.Fmt.fmtInductionAlt`, `Lean.Fmt.fmtWithInductionAlts`
-  - [`Lean.Parser.Tactic.inductionAlts`](src/Init/Tactics.lean#L1013), in `Lean.Fmt.fmtFunCases`, `Lean.Fmt.fmtFunInduction`, `Lean.Fmt.fmtInductionLike` +3
-  - [`Lean.Parser.Tactic.locationHyp`](src/Init/Tactics.lean#L526), in `Lean.Fmt.fmtLocation`
+  - [`Lean.Parser.Tactic.SolveByElim.args`](src/Init/Tactics.lean#L1744), in `Lean.Fmt.fmtApplyAssumption`, `Lean.Fmt.fmtApplyRules`, `Lean.Fmt.fmtSolveByElim`
+  - [`Lean.Parser.Tactic.SolveByElim.using_`](src/Init/Tactics.lean#L1746), in `Lean.Fmt.fmtApplyAssumption`, `Lean.Fmt.fmtApplyRules`, `Lean.Fmt.fmtSolveByElim`
+  - [`Lean.Parser.Tactic.dsimpArgs`](src/Init/Tactics.lean#L767), in `Lean.Fmt.fmtConvDSimpTrace`, `Lean.Fmt.fmtWithDSimpTraceArgsRest`, `Lean.Fmt.fmtWithSimpAllTraceArgsRest`
+  - [`Lean.Parser.Tactic.dsimpTraceArgsRest`](src/Init/Tactics.lean#L798), in `Lean.Fmt.fmtDSimpTrace`, `Lean.Fmt.fmtDSimpTraceBang`, `Lean.Fmt.fmtWithDSimpTraceArgsRest`
+  - [`Lean.Parser.Tactic.inductionAlt`](src/Init/Tactics.lean#L1021), in `Lean.Fmt.fmtInductionAlt`, `Lean.Fmt.fmtWithInductionAlts`
+  - [`Lean.Parser.Tactic.inductionAlts`](src/Init/Tactics.lean#L1026), in `Lean.Fmt.fmtFunCases`, `Lean.Fmt.fmtFunInduction`, `Lean.Fmt.fmtInductionLike` +3
+  - [`Lean.Parser.Tactic.locationHyp`](src/Init/Tactics.lean#L530), in `Lean.Fmt.fmtLocation`
   - [`Lean.Parser.Tactic.optConfig`](src/Init/Tactics.lean#L30), in `Lean.Fmt.fmtApply?`, `Lean.Fmt.fmtApplyAssumption`, `Lean.Fmt.fmtApplyRules` +76
-  - [`Lean.Parser.Tactic.simpAllTraceArgsRest`](src/Init/Tactics.lean#L785), in `Lean.Fmt.fmtSimpAllTrace`, `Lean.Fmt.fmtSimpAllTraceBang`, `Lean.Fmt.fmtWithSimpAllTraceArgsRest`
-  - [`Lean.Parser.Tactic.simpArgs`](src/Init/Tactics.lean#L754), in `Lean.Fmt.fmtConvSimpTrace`, `Lean.Fmt.fmtWithSimpTraceArgsRest`, `Lean.Fmt.fmtWithSimpaArgsRest` +1
-  - [`Lean.Parser.Tactic.simpTraceArgsRest`](src/Init/Tactics.lean#L766), in `Lean.Fmt.fmtSimpTrace`, `Lean.Fmt.fmtSimpTraceBang`, `Lean.Fmt.fmtWithSimpTraceArgsRest`
-  - [`Lean.Parser.Tactic.simpaArgsRest`](src/Init/Tactics.lean#L803), in `Lean.Fmt.fmtSimpa`, `Lean.Fmt.fmtSimpaBang`, `Lean.Fmt.fmtSimpaQuestion` +2
-  - [`Lean.Parser.Tactic.simpaUsingBangArgsRest`](src/Init/Tactics.lean#L830), in `Lean.Fmt.fmtSimpaBangUsingBang`, `Lean.Fmt.fmtSimpaQuestionBangUsingBang`, `Lean.Fmt.fmtSimpaQuestionUsingBang` +2
+  - [`Lean.Parser.Tactic.simpAllTraceArgsRest`](src/Init/Tactics.lean#L789), in `Lean.Fmt.fmtSimpAllTrace`, `Lean.Fmt.fmtSimpAllTraceBang`, `Lean.Fmt.fmtWithSimpAllTraceArgsRest`
+  - [`Lean.Parser.Tactic.simpArgs`](src/Init/Tactics.lean#L758), in `Lean.Fmt.fmtConvSimpTrace`, `Lean.Fmt.fmtWithSimpTraceArgsRest`, `Lean.Fmt.fmtWithSimpaArgsRest` +1
+  - [`Lean.Parser.Tactic.simpTraceArgsRest`](src/Init/Tactics.lean#L770), in `Lean.Fmt.fmtSimpTrace`, `Lean.Fmt.fmtSimpTraceBang`, `Lean.Fmt.fmtWithSimpTraceArgsRest`
+  - [`Lean.Parser.Tactic.simpaArgsRest`](src/Init/Tactics.lean#L807), in `Lean.Fmt.fmtSimpa`, `Lean.Fmt.fmtSimpaBang`, `Lean.Fmt.fmtSimpaQuestion` +2
+  - [`Lean.Parser.Tactic.simpaUsingBangArgsRest`](src/Init/Tactics.lean#L834), in `Lean.Fmt.fmtSimpaBangUsingBang`, `Lean.Fmt.fmtSimpaQuestionBangUsingBang`, `Lean.Fmt.fmtSimpaQuestionUsingBang` +2
 - [Lake.DSL.DeclUtil](src/lake/Lake/DSL/DeclUtil.lean) (5):
   - [`Lake.DSL.declValDo`](src/lake/Lake/DSL/DeclUtil.lean#L66), in `Lake.Formatters.fmtPostUpdateDecl`, `Lake.Formatters.fmtScriptDecl`
   - [`Lake.DSL.declValStruct`](src/lake/Lake/DSL/DeclUtil.lean#L69), in `Lake.Formatters.fmtWithOptConfig`
@@ -201,11 +201,11 @@ The code of another formatter mentions these kinds, usually in an antiquotation 
   - [`Lean.Parser.Command.declSig`](src/Lean/Parser/Command.lean#L128), in `Lake.Formatters.fmtConfigField`, `Lean.Fmt.fmtAxiom`, `Lean.Fmt.fmtInstance` +4
   - [`Lean.Parser.Command.declValEqns`](src/Lean/Parser/Command.lean#L194), in `Lake.Formatters.fmtCacheServiceCommand`, `Lean.Fmt.fmtAbbrev`, `Lean.Fmt.fmtDefinition` +4
   - [`Lean.Parser.Command.declValSimple`](src/Lean/Parser/Command.lean#L192), in `Lake.Formatters.fmtCacheServiceCommand`, `Lake.Formatters.fmtExternLibCommand`, `Lake.Formatters.fmtPostUpdateDecl` +9
-  - [`Lean.Parser.Command.openHiding`](src/Lean/Parser/Command.lean#L811), in `Lean.Fmt.fmtOpenDecl`
-  - [`Lean.Parser.Command.openOnly`](src/Lean/Parser/Command.lean#L817), in `Lean.Fmt.fmtOpenDecl`
-  - [`Lean.Parser.Command.openRenaming`](src/Lean/Parser/Command.lean#L815), in `Lean.Fmt.fmtOpenDecl`
-  - [`Lean.Parser.Command.openScoped`](src/Lean/Parser/Command.lean#L821), in `Lean.Fmt.fmtOpenDecl`
-  - [`Lean.Parser.Command.openSimple`](src/Lean/Parser/Command.lean#L819), in `Lean.Fmt.fmtOpenDecl`
+  - [`Lean.Parser.Command.openHiding`](src/Lean/Parser/Command.lean#L813), in `Lean.Fmt.fmtOpenDecl`
+  - [`Lean.Parser.Command.openOnly`](src/Lean/Parser/Command.lean#L819), in `Lean.Fmt.fmtOpenDecl`
+  - [`Lean.Parser.Command.openRenaming`](src/Lean/Parser/Command.lean#L817), in `Lean.Fmt.fmtOpenDecl`
+  - [`Lean.Parser.Command.openScoped`](src/Lean/Parser/Command.lean#L823), in `Lean.Fmt.fmtOpenDecl`
+  - [`Lean.Parser.Command.openSimple`](src/Lean/Parser/Command.lean#L821), in `Lean.Fmt.fmtOpenDecl`
   - [`Lean.Parser.Command.optDeclSig`](src/Lean/Parser/Command.lean#L153), in `Lean.Fmt.fmtAbbrev`, `Lean.Fmt.fmtClassInductive`, `Lean.Fmt.fmtCoinductive` +8
   - [`Lean.Parser.Command.sectionHeader`](src/Lean/Parser/Command.lean#L336), in `Lean.Fmt.fmtSection`
   - [`Lean.Parser.Command.structFields`](src/Lean/Parser/Command.lean#L295), in `Lean.Fmt.fmtStructure`
@@ -256,7 +256,9 @@ Generic kinds, which no parser declaration defines (`ident`, `group`, the `token
 
 ## Review history
 
-No completed review yet.
+| Date | Reference → target | Commits | Items | Summary |
+|---|---|---|---|---|
+| 2026-12-08 | `0f708979a3c5` → `c424912319b5` | 113 | 17 ok | 113 commits: Std.Sat moved to Std.Internal.Sat (#16724), two local EPR macros, own formatter PRs; no fixes needed; lint of 296 changed files clean |
 
 <!-- fmt-review: generated, end. Free-form notes below this line are kept. -->
 ## Notes
